@@ -1,0 +1,11 @@
+# ---------- Blog ----------
+# The blog is built into the /blog folder and shown at blog.dandrairductandhvac.com.
+https://blog.dandrairductandhvac.com/*  /blog/:splat  200!
+
+# The old blog address (hosted by Ryze AI until 2026-12-18) forwards to the same article on the new one.
+https://blog.airductsouthflorida.com/*  https://blog.dandrairductandhvac.com/:splat  301!
+http://blog.airductsouthflorida.com/*   https://blog.dandrairductandhvac.com/:splat  301!
+
+# Anyone who opens /blog on the main site is sent to the blog address, so each article has one address.
+https://airductsouthflorida.com/blog     https://blog.dandrairductandhvac.com/        301!
+https://airductsouthflorida.com/blog/*   https://blog.dandrairductandhvac.com/:splat  301!

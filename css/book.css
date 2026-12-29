@@ -1,0 +1,87 @@
+/* Book online page (book.html). Uses the colors and font from styles.css. */
+body { background: var(--gray); }
+.bk { min-height: 100vh; display: flex; flex-direction: column; }
+
+.bk-head { background: var(--white); border-bottom: 1px solid var(--line); }
+.bk-head__in { max-width: 760px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; }
+.bk-head__logo img { width: 92px; height: auto; }
+.bk-head__text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.bk-head__text strong { font-size: 1.05rem; color: var(--ink); }
+.bk-head__text span { font-size: 0.875rem; color: var(--muted); }
+.bk-head__call { margin-left: auto; font-weight: 700; text-decoration: none; white-space: nowrap; font-size: 0.95rem; }
+
+.bk-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 20px 40px; }
+
+/* Stepper */
+.bk-steps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; }
+.bk-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: 0.8rem; color: var(--muted); text-align: center; }
+.bk-step::before { content: ""; position: absolute; top: 8px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.bk-step:first-child::before { display: none; }
+.bk-step__dot { width: 18px; height: 18px; border-radius: 50%; background: var(--line); border: 3px solid var(--gray); position: relative; z-index: 1; box-shadow: 0 0 0 1px var(--line); }
+.bk-step.is-done .bk-step__dot { background: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.bk-step.is-done::before, .bk-step.is-current::before { background: var(--red); }
+.bk-step.is-current .bk-step__dot { background: var(--white); border-color: var(--red); box-shadow: 0 0 0 4px var(--red-light); }
+.bk-step.is-current { color: var(--red); font-weight: 700; }
+.bk-count { text-align: center; color: var(--muted); font-size: 0.875rem; margin: 10px 0 14px; }
+
+/* Card */
+.bk-card { background: var(--white); border-radius: 12px; box-shadow: 0 2px 14px rgba(19, 40, 75, 0.08); padding: 28px 24px; }
+.bk-q__title { font-size: clamp(1.35rem, 1.1rem + 1vw, 1.7rem); margin: 0 0 6px; outline: none; }
+.bk-q__hint { color: var(--muted); margin: 0 0 16px; }
+.bk-q__title + .bk-opts, .bk-q__title + .bk-input, .bk-q__title + .bk-summary { margin-top: 16px; }
+
+.bk-opts { display: grid; gap: 12px; }
+.bk-opts--grid { grid-template-columns: repeat(2, 1fr); }
+.bk-opt { position: relative; font: inherit; font-size: 1.05rem; font-weight: 600; color: var(--ink); background: var(--white); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px 16px; min-height: 60px; cursor: pointer; text-align: center; box-shadow: 0 1px 3px rgba(19, 40, 75, 0.06); transition: border-color .15s, background .15s, transform .05s; }
+.bk-opt:hover { border-color: var(--red); }
+.bk-opt:active { transform: scale(0.99); }
+.bk-opt[aria-pressed="true"] { border-color: var(--red); background: var(--red-light); color: var(--red-dark); }
+.bk-opt__tick { position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; border-radius: 50%; font-size: 0.75rem; line-height: 20px; color: var(--white); background: var(--red); opacity: 0; transition: opacity .15s; }
+.bk-opt[aria-pressed="true"] .bk-opt__tick { opacity: 1; }
+
+.bk-input { width: 100%; font: inherit; font-size: 1.15rem; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--white); color: var(--ink); }
+.bk-input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 4px var(--red-light); }
+textarea.bk-input { resize: vertical; min-height: 110px; }
+
+.bk-error { color: var(--error); font-weight: 600; margin: 10px 0 0; min-height: 1.2em; font-size: 0.95rem; }
+.bk-error:empty { min-height: 0; margin: 0; }
+.bk-next { margin-top: 18px; width: 100%; }
+.bk-skip { display: block; margin: 12px auto 0; background: none; border: 0; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 6px 10px; }
+
+/* Review */
+.bk-summary { margin: 0 0 18px; border: 1px solid var(--line); border-radius: 10px; }
+.bk-summary__row { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: baseline; padding: 10px 14px; border-top: 1px solid var(--line); }
+.bk-summary__row:first-child { border-top: 0; }
+.bk-summary dt { color: var(--muted); font-size: 0.9rem; }
+.bk-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bk-edit { background: none; border: 0; color: var(--red); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+.bk-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+.bk-consent input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--red); }
+.bk-note { font-size: 0.9rem; color: var(--muted); margin: 12px 0 0; }
+
+/* Done */
+.bk-done { text-align: center; padding: 12px 0; outline: none; }
+.bk-done__icon { display: inline-flex; width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: var(--white); font-size: 1.8rem; align-items: center; justify-content: center; margin-bottom: 10px; }
+
+.bk-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.bk-back { background: var(--white); border: 1.5px solid var(--line); border-radius: 999px; font: inherit; font-weight: 600; padding: 8px 18px; cursor: pointer; color: var(--ink); }
+.bk-back:hover { border-color: var(--red); }
+.bk-trust { margin: 0 0 0 auto; color: var(--muted); font-size: 0.875rem; }
+.bk-trust span { color: var(--gold); letter-spacing: 1px; }
+
+@media (max-width: 560px) {
+  .bk-head__in { padding: 10px 14px; gap: 10px; }
+  .bk-head__logo img { width: 70px; }
+  .bk-head__text span { display: none; }
+  .bk-head__call { font-size: 0.875rem; }
+  .bk-main { padding: 16px 12px 32px; }
+  .bk-card { padding: 22px 16px; }
+  .bk-step__label { font-size: 0.7rem; }
+  .bk-opts--grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bk-opt { font-size: 1rem; padding: 14px 10px; }
+  .bk-summary__row { grid-template-columns: 90px 1fr auto; }
+  .bk-trust { margin: 0 auto; text-align: center; width: 100%; }
+}
+
+/* Let the hidden attribute win over display rules above. */
+.bk [hidden] { display: none !important; }

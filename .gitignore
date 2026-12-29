@@ -1,0 +1,26 @@
+# This repo is PUBLIC. Everything is ignored unless it is listed here,
+# so private files in this folder (spreadsheets, setup links, flyers) can't be added by accident.
+/*
+!/.gitignore
+!/README.md
+!/HOW-TO-EDIT.md
+!/HOW-TO-PUBLISH.md
+!/build.mjs
+!/_redirects
+!/partners.html
+!/google-apps-script-customer-email.js
+!/Publish website.command
+!/Rebuild website.command
+!/src/
+!/css/
+!/js/
+!/netlify/
+!/images/
+!/work/
+!/team/
+/team/*original*
+.DS_Store
+.env*
+*private*
+*.xlsx
+node_modules/
