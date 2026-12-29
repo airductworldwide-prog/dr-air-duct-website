@@ -1,31 +1,119 @@
 (() => {
   "use strict";
 
-  /* ---------- Mobile nav + locations dropdown ---------- */
-  const nav = document.getElementById("site-nav");
-  const toggle = document.querySelector(".nav-toggle");
-  const dropBtn = document.querySelector(".nav__drop-btn");
+  /* ---------- Full-screen menu ---------- */
+  const menuBtn = document.querySelector("[data-sm-toggle]");
+  if (menuBtn) {
+    const head = document.querySelector("[data-sm-header]");
+    const overlay = document.querySelector("[data-sm-overlay]");
+    const panel = overlay.querySelector("[data-sm-panel]");
+    const citiesBtn = overlay.querySelector("[data-sm-cities-open]");
+    const backBtn = overlay.querySelector("[data-sm-cities-close]");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const reveals = []; // { units: letters, delay: ms }
+    let playing = [], open = false, timers = [];
 
-  toggle?.addEventListener("click", () => {
-    const open = toggle.getAttribute("aria-expanded") !== "true";
-    toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    nav.classList.toggle("is-open", open);
-  });
-  nav?.addEventListener("click", (e) => {
-    if (e.target.closest("a") && nav.classList.contains("is-open")) toggle.click();
-  });
-  dropBtn?.addEventListener("click", () => {
-    dropBtn.setAttribute("aria-expanded", String(dropBtn.getAttribute("aria-expanded") !== "true"));
-  });
-  document.addEventListener("click", (e) => {
-    if (dropBtn && !e.target.closest(".nav__drop")) dropBtn.setAttribute("aria-expanded", "false");
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (dropBtn?.getAttribute("aria-expanded") === "true") { dropBtn.setAttribute("aria-expanded", "false"); dropBtn.focus(); }
-    if (nav?.classList.contains("is-open")) { toggle.click(); toggle.focus(); }
-  });
+    const span = (cls, text = "") => Object.assign(document.createElement("span"), { className: cls, textContent: text });
+
+    // Menu / Close: two stacked copies of each letter, which roll on hover
+    menuBtn.querySelectorAll("[data-sm-text]").forEach((el) => {
+      const letters = [...el.textContent].map((c, i) => {
+        const cell = span("sm-tchar");
+        cell.style.setProperty("--i", i);
+        cell.append(span("sm-ttop", c), span("sm-tbot", c));
+        return cell;
+      });
+      el.replaceChildren(...letters);
+    });
+
+    // Big links: a mask round every letter, plus the copy that rolls in on hover
+    const links = [...overlay.querySelectorAll("[data-sm-link]")];
+    links.forEach((link, row) => {
+      const label = link.textContent.trim(), delay = 450 + row * 80;
+      const roll = span("sm-roll"), clone = span("sm-clone"), mark = span("sm-mark"), units = [];
+      [...label].forEach((c, i) => {
+        const mask = span("sm-mask"), unit = span("sm-unit", c), copy = span("", c);
+        mask.style.setProperty("--i", i);
+        copy.style.setProperty("--i", i);
+        mask.append(unit); roll.append(mask); clone.append(copy); units.push(unit);
+      });
+      roll.append(clone);
+      if (link.hasAttribute("aria-current")) mark.append(document.createElement("i"));
+      else if (link === citiesBtn) mark.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg>';
+      link.setAttribute("aria-label", label);
+      roll.setAttribute("aria-hidden", "true");
+      mark.setAttribute("aria-hidden", "true");
+      link.replaceChildren(roll, mark);
+      const item = link.closest(".sm-item");
+      item.style.setProperty("--i", row);
+      item.style.setProperty("--last", links.length - 1);
+      item.style.setProperty("--sm-delay", `${delay}ms`);
+      reveals.push({ units, delay });
+    });
+    overlay.querySelectorAll("[data-sm-sub]").forEach((el, i) => reveals.push({ units: [el], delay: 700 + i * 60 }));
+
+    const clear = () => { playing.forEach((a) => a.cancel()); playing = []; };
+    const rise = () => {
+      clear();
+      if (calm.matches) return;
+      reveals.forEach(({ units, delay }) => units.forEach((u, i) => playing.push(u.animate(
+        [{ transform: "translateY(108%)" }, { transform: "none" }],
+        // endDelay pads every letter to the end of its word, so playing backwards keeps the order
+        { duration: 950, delay: delay + i * 20, endDelay: (units.length - 1 - i) * 20, easing: "cubic-bezier(.165, 1, .32, 1)", fill: "both" },
+      ))));
+    };
+    const sink = () => playing.forEach((a) => { if (!a.currentTime) a.pause(); else { a.playbackRate = -2.1; a.play(); } });
+
+    const showCities = (on, focus) => {
+      panel.classList.toggle("is-cities", on);
+      citiesBtn.setAttribute("aria-expanded", String(on));
+      if (focus) (on ? backBtn : citiesBtn).focus({ preventScroll: true });
+    };
+
+    const setOpen = (next, byKeyboard) => {
+      if (next === open) return;
+      open = next;
+      timers.forEach(clearTimeout);
+      timers = [];
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      overlay.classList.toggle("is-open", open);
+      document.documentElement.style.overflow = open ? "hidden" : "";
+      if (open) {
+        showCities(false);
+        head.classList.add("is-nav-open");
+        panel.classList.remove("is-closing");
+        panel.classList.add("is-open", "is-in");
+        rise();
+        (byKeyboard ? links[0] : overlay).focus({ preventScroll: true });
+      } else {
+        // letters drop first, then the panel lifts away
+        if (overlay.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
+        panel.classList.remove("is-in");
+        sink();
+        const wait = calm.matches ? 0 : 650;
+        timers.push(setTimeout(() => { panel.classList.remove("is-open"); panel.classList.add("is-closing"); }, wait));
+        timers.push(setTimeout(() => head.classList.remove("is-nav-open"), wait && wait + 300));
+        timers.push(setTimeout(() => { panel.classList.remove("is-closing"); showCities(false); clear(); }, wait && wait + 900));
+      }
+    };
+
+    menuBtn.addEventListener("click", (e) => setOpen(!open, e.detail === 0));
+    citiesBtn.addEventListener("click", () => showCities(true, true));
+    backBtn.addEventListener("click", () => showCities(false, true));
+    document.addEventListener("click", (e) => { if (open && e.target.closest(".site-header a, .sm-overlay a")) setOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (!open) return;
+      if (e.key === "Escape") { panel.classList.contains("is-cities") ? showCities(false, true) : setOpen(false); return; }
+      if (e.key !== "Tab") return;
+      const stops = [...head.querySelectorAll("a, button"), ...overlay.querySelectorAll("a, button")]
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+      const at = stops.indexOf(document.activeElement), last = stops.length - 1;
+      const to = at < 0 ? (e.shiftKey ? last : stops.indexOf(links[0])) : at + (e.shiftKey ? -1 : 1);
+      e.preventDefault();
+      stops[to < 0 ? last : to > last ? 0 : to].focus();
+    });
+  }
 
   document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
@@ -90,195 +178,12 @@
     });
   }
 
-  /* ---------- Quote form ---------- */
-  const form = document.getElementById("quote");
-  if (!form) return;
-
-  const steps = [...form.querySelectorAll(".quote__step")];
-  const btnNext = form.querySelector("[data-next]");
-  const btnBack = form.querySelector("[data-back]");
-  const btnSubmit = form.querySelector("[data-submit]");
-  const stepNum = form.querySelector("[data-step-num]");
-  const done = form.querySelector(".quote__done");
-  const fail = form.querySelector(".quote__fail");
-  const progress = [12, 50, 88];
-  let current = 0;
-
-  const show = (i, focus = true) => {
-    current = i;
-    steps.forEach((s, n) => (s.hidden = n !== i));
-    btnBack.hidden = i === 0;
-    btnNext.hidden = i === steps.length - 1;
-    btnSubmit.hidden = i !== steps.length - 1;
-    stepNum.textContent = i + 1;
-    form.style.setProperty("--progress", `${progress[i]}%`);
-    if (focus) steps[i].querySelector("input, select, textarea")?.focus({ preventScroll: true });
-  };
-
-  const setError = (el, errId, msg) => {
-    const err = form.querySelector(`#${errId}`);
-    if (err) err.textContent = msg || "";
-    if (el) el.setAttribute("aria-invalid", msg ? "true" : "false");
-    return !msg;
-  };
-
-  const rules = {
-    services: () => form.querySelectorAll('input[name="services"]:checked').length ? "" : "Pick at least one service.",
-    property: (el) => el.value ? "" : "Select your property type.",
-    systems: (el) => el.value ? "" : "Select how many AC systems you have.",
-    zip: (el) => /^\d{5}$/.test(el.value.trim()) ? "" : "Enter a 5-digit ZIP code.",
-    city: (el) => el.value ? "" : "Select your city.",
-    timing: () => form.querySelector('input[name="timing"]:checked') ? "" : "Choose when you'd like the cleaning.",
-    name: (el) => el.value.trim().length >= 2 ? "" : "Enter your name.",
-    phone: (el) => el.value.replace(/\D/g, "").length >= 10 ? "" : "Enter your 10-digit phone number.",
-    email: (el) => !el.value.trim() ? "Enter your email so we can send your confirmation." : /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(el.value.trim()) ? "" : "Check your email address.",
-    consent: (el) => el.checked ? "" : "Check this box so we can contact you about your estimate.",
-  };
-
-  const validateStep = (i) => {
-    const step = steps[i];
-    let firstBad = null;
-    for (const [key, rule] of Object.entries(rules)) {
-      const group = step.querySelector(`[data-group="${key}"]`);
-      const el = step.querySelector(`[name="${key}"]:not([type="hidden"])`);
-      if (!group && !el) continue;
-      const msg = rule(el);
-      const target = group ? (group.matches(".chips") ? group : group.querySelector(".chips")) : el;
-      if (!setError(target, `err-${key}`, msg) && !firstBad) firstBad = group ? group.querySelector("input") : el;
-    }
-    firstBad?.focus();
-    return !firstBad;
-  };
-
-  // Clear an error as soon as the field is fixed.
-  form.addEventListener("change", (e) => {
-    const name = e.target.name;
-    if (rules[name] && e.target.closest(".quote__step") && form.querySelector(`#err-${name}`)?.textContent) {
-      const group = e.target.closest(".chips");
-      setError(group || e.target, `err-${name}`, rules[name](e.target));
-    }
-  });
-  form.addEventListener("input", (e) => {
-    if (e.target.name === "zip") e.target.value = e.target.value.replace(/\D/g, "").slice(0, 5);
-  });
-
-  btnNext.addEventListener("click", () => validateStep(current) && show(current + 1));
-  btnBack.addEventListener("click", () => show(current - 1));
-  // Enter key on steps 1–2 moves forward instead of submitting.
-  form.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.tagName !== "TEXTAREA" && current < steps.length - 1) {
-      e.preventDefault();
-      btnNext.click();
-    }
-  });
-
-  const collect = () => {
-    const fd = new FormData(form);
-    const params = new URLSearchParams(location.search);
-    const data = {
-      services: fd.getAll("services").join(", "),
-      property: fd.get("property") || "",
-      ac_systems: fd.get("systems") || "",
-      vents: fd.get("vents") || "Not sure",
-      zip: fd.get("zip") || "",
-      city: fd.get("city") || "",
-      timing: fd.get("timing") || "",
-      name: fd.get("name") || "",
-      phone: fd.get("phone") || "",
-      email: fd.get("email") || "",
-      notes: fd.get("notes") || "",
-      sms_consent: fd.get("consent") ? "yes" : "no",
-      // Tags for routing in GoHighLevel / Sheets
-      tags: ["website lead", `city: ${fd.get("city") || "unknown"}`].join(", "),
-      source_page: location.pathname.split("/").pop() || "index.html",
-      submitted_at: new Date().toISOString(),
-    };
-    ["utm_source", "utm_medium", "utm_campaign", "gclid"].forEach((k) => params.get(k) && (data[k] = params.get(k)));
-    return data;
-  };
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!validateStep(current)) return;
-    fail.hidden = true;
-    btnSubmit.setAttribute("aria-busy", "true");
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = "Sending…";
-
-    const data = collect();
-    const endpoint = (window.DR_CONFIG && window.DR_CONFIG.formEndpoint) || "";
-    try {
-      let received = false;
-      if (endpoint) {
-        // Sent as a simple form post, and the reply is read: the Google Sheets script answers {"ok":true}
-        // only after the request is saved. Anything else counts as not received.
-        const res = await fetch(endpoint, { method: "POST", body: new URLSearchParams(data) });
-        const reply = res.ok ? await res.json().catch(() => null) : null;
-        if (!reply || reply.ok !== true) throw new Error("not received");
-        received = true;
-        if (window.DR_CONFIRM) window.DR_CONFIRM(data); // confirmation email to the customer
-      } else {
-        console.info("[D&R] No form endpoint set in js/config.js. This is what would be sent:", data);
-      }
-      steps.forEach((s) => (s.hidden = true));
-      form.classList.add("is-done");
-      done.hidden = false; // shows "Request sent"
-      done.focus();
-      // Google Analytics: one generate_lead, in the same success path that shows "Request sent",
-      // and only when the sheet confirmed it saved the request. No form details are sent with it.
-      if (received && !form.dataset.leadTracked && typeof window.gtag === "function") {
-        form.dataset.leadTracked = "1";
-        window.gtag("event", "generate_lead");
-        // Google Ads: the "Submit lead form" conversion, same rule (only when the request was saved).
-        if (window.DR_ADS && window.DR_ADS.lead) window.gtag("event", "conversion", { send_to: window.DR_ADS.lead });
-      }
-    } catch (err) {
-      fail.textContent = "Your request didn't send. Check your connection and press Send again, or call us.";
-      fail.hidden = false;
-      btnSubmit.disabled = false;
-      btnSubmit.removeAttribute("aria-busy");
-      btnSubmit.textContent = "Request my free estimate";
-    }
-  });
-
-  /* ---------- 1-minute countdown: waits at 01:00, starts the first time someone uses the form ---------- */
-  const timer = form.querySelector("[data-timer]");
-  if (timer) {
-    const tNum = timer.querySelector("[data-timer-num]");
-    const LIMIT = 60;
-    let start = 0, tick = 0;
-    const render = () => {
-      const used = Math.min((Date.now() - start) / 1000, LIMIT);
-      const left = Math.ceil(LIMIT - used);
-      tNum.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
-      timer.style.setProperty("--left", (LIMIT - used) / LIMIT);
-      if (used >= LIMIT || form.classList.contains("is-done")) stop();
-    };
-    const stop = () => { clearInterval(tick); timer.classList.remove("is-running"); };
-    const begin = (e) => {
-      if (start || !e.target.closest("input, select, textarea, label, [data-next]")) return;
-      start = Date.now();
-      timer.classList.add("is-running");
-      ["focusin", "input", "change", "pointerdown"].forEach((t) => form.removeEventListener(t, begin));
-      render();
-      tick = setInterval(render, 200);
-    };
-    ["focusin", "input", "change", "pointerdown"].forEach((t) => form.addEventListener(t, begin));
-  }
-
-  show(0, false);
-})();
-
-/* ---------- Home video: plays once (muted) when it scrolls into view, then stays paused ---------- */
-(() => {
-  const v = document.querySelector("video[data-autoplay-once]");
-  if (!v) return;
-  let played = false;
-  const go = () => { if (played) return; played = true; v.muted = true; const p = v.play(); if (p) p.catch(() => {}); };
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.5 });
-    io.observe(v);
-  } else go();
+  /* ---------- Ad tags: remembered for this visit, because the estimate form is on its own page ---------- */
+  try {
+    const ads = {}, query = new URLSearchParams(location.search);
+    ["utm_source", "utm_medium", "utm_campaign", "gclid"].forEach((k) => { if (query.get(k)) ads[k] = query.get(k); });
+    if (Object.keys(ads).length) sessionStorage.setItem("dr-ads", JSON.stringify(ads));
+  } catch { /* storage blocked */ }
 })();
 
 /* ---------- Videos page: playing one video pauses the others ---------- */
@@ -299,7 +204,7 @@ document.addEventListener("play", (e) => {
   }
 
   // 1) Headlines: wrap each word so it can slide up from behind a mask.
-  const HEADINGS = ".hero h1, .page-hero h1, .section__head h2, .about__copy h2, .team-preview__copy h2, .intro-video__copy h2, .story__copy h2, .area h2, .faq h2, .hiring h2, .closing h2, .clips__cta p";
+  const HEADINGS = ".hero h1, .page-hero h1, .section__head h2, .about__copy h2, .team-preview__copy h2, .story__copy h2, .area h2, .faq h2, .hiring h2, .closing h2, .clips__cta p";
   document.querySelectorAll(HEADINGS).forEach((h) => {
     h.setAttribute("aria-label", h.textContent.replace(/\s+/g, " ").trim());
     let i = 0;
@@ -332,11 +237,11 @@ document.addEventListener("play", (e) => {
   const RISE = [
     ".eyebrow", ".lede", ".hero__tag", ".hero__body", ".hero__steps-title", ".hero__steps li", "#quote",
     ".trust li", ".estimate-note", ".svc-list li", ".about__copy > p", ".about__points li", ".about__grid img",
-    ".owner-cards li", ".team-preview__copy .btn", ".hiring__text > *", ".hiring__cta", ".intro-video__actions", ".intro-video__note",
+    ".owner-cards li", ".hiring__text > *", ".hiring__cta",
     ".reviews__source", ".review", ".reviews__thanks", ".reviews__leave", ".area__cities li", ".area__more",
     ".faq__list details", ".closing__row > *", ".site-footer__grid > div",
     ".glance__row > div", ".story__copy > p", ".founder", ".commitments li", ".role", ".roles__points li", ".apply",
-    ".clip", ".clips__cta .btn", ".work-video", ".work-photo", ".ba", ".page-hero .btn", ".crumbs",
+    ".clip", ".work-video", ".work-photo", ".ba", ".crumbs",
   ].join(",");
   const rise = [...document.querySelectorAll(RISE)].filter((el) => !el.closest("[data-rise]") && !el.hasAttribute("data-words"));
   rise.forEach((el) => {
@@ -358,8 +263,41 @@ document.addEventListener("play", (e) => {
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
   document.querySelectorAll("[data-rise], [data-words]").forEach((el) => io.observe(el));
 
+  // Buttons: link buttons pop in once. Form buttons, the menu and the hero (js/hero.js) are left out.
+  const pops = [...document.querySelectorAll("a.btn")].filter((b) => !b.closest(".site-header, .hx, form"));
+  const popIo = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    popIo.unobserve(e.target);
+    e.target.classList.replace("btn-wait", "btn-in");
+  }), { rootMargin: "0px 0px -10% 0px" });
+  pops.forEach((b) => { b.classList.add("btn-wait"); popIo.observe(b); });
+
+  // Buttons lean 15% toward the mouse, 10px at most so wide ones stay inside their card.
+  const lean = (d) => Math.max(-10, Math.min(10, d * 0.15));
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    document.querySelectorAll(".btn").forEach((b) => {
+      let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
+      const step = () => {
+        x += (tx - x) * 0.2; y += (ty - y) * 0.2;
+        const rest = !tx && !ty && Math.abs(x) + Math.abs(y) < 0.1;
+        b.style.translate = rest ? "" : `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+        const settled = rest || Math.abs(tx - x) + Math.abs(ty - y) < 0.1;
+        if (rest) x = y = 0;
+        frame = settled ? 0 : requestAnimationFrame(step);
+      };
+      const go = () => { frame ||= requestAnimationFrame(step); };
+      b.addEventListener("mousemove", (e) => {
+        const r = b.getBoundingClientRect();
+        tx = lean(e.clientX - (r.left - x) - r.width / 2); // measured from its resting place, so it can't chase the mouse
+        ty = lean(e.clientY - (r.top - y) - r.height / 2);
+        go();
+      });
+      b.addEventListener("mouseleave", () => { tx = ty = 0; go(); });
+    });
+  }
+
   // 3) Big media grows from 94% to full size as it moves up the screen.
-  const GROW = ".intro-video__frame, .about__grid, .story__photo, .area__map, .hiring__box, .review--featured, .page-hero + section .video-grid";
+  const GROW = ".about__grid, .story__photo, .area__map, .hiring__box, .review--featured, .page-hero + section .video-grid";
   const grow = [...document.querySelectorAll(GROW)];
   grow.forEach((el) => el.setAttribute("data-grow", ""));
   let ticking = false;

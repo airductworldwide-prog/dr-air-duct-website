@@ -3,7 +3,6 @@
 export const business = {
   name: "D&R Air Duct Cleaning",
   tagline: "Cleaner Air. Fresher Home.",
-  // PLACEHOLDER: replace with the real number before going live.
   phoneDisplay: "(718) 825-9915",
   phoneHref: "+17188259915",
   email: "airductworldwide@gmail.com",

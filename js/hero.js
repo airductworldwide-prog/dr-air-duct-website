@@ -1,0 +1,103 @@
+/* Homepage hero animation. Needs GSAP + ScrollTrigger (loaded just before this file).
+   Opening: the headline fades in and the photo grows between its two lines.
+   Scrolling: the photo grows to the full window, the lines part, then the message appears. */
+(() => {
+  "use strict";
+  const root = document.querySelector("[data-hero-expand]");
+  if (!root) return;
+  const q = (s) => root.querySelector(s);
+
+  /* Daniel's video sits beside the message. On phones it's too small for controls,
+     so the play button opens it in a pop-up instead. */
+  const video = q("[data-hero-video]"), small = window.matchMedia("(max-width: 743px)");
+  const fitVideo = () => { video.controls = !small.matches; if (small.matches) video.pause(); };
+  small.addEventListener("change", fitVideo);
+  fitVideo();
+  const film = q("[data-film]"), filmBody = q("[data-film-body]");
+  q("[data-play]").addEventListener("click", () => {
+    const v = document.createElement("video");
+    Object.assign(v, { src: root.dataset.filmSrc, poster: root.dataset.filmSrc.replace(".mp4", "-poster.jpg"), controls: true, autoplay: true, playsInline: true });
+    filmBody.replaceChildren(v);
+    film.showModal();
+  });
+  q("[data-close]").addEventListener("click", () => film.close());
+  film.addEventListener("click", (e) => { if (e.target === film) film.close(); });
+  film.addEventListener("close", () => filmBody.replaceChildren());
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || !window.gsap || !window.ScrollTrigger) { root.classList.add("hx--static"); return; }
+
+  const gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  const frame = q("[data-frame]"), title = q("[data-title]"), media = q("[data-media]");
+  const lineA = q("[data-line-a]"), lineB = q("[data-line-b]"), lines = [lineA, lineB];
+  const content = q("[data-content]");
+  const cta = q(".hx-actions .btn"), card = q("[data-video-card]"), rule = q("[data-rule]");
+
+  gsap.set(root.querySelectorAll("[data-note]"), { autoAlpha: 0 }); // until they draw themselves
+
+  function setupScroll() {
+    gsap.to(frame, { width: "100%", height: "100%", ease: "power3.inOut",
+      scrollTrigger: { trigger: root, start: "top top", end: "center+=20% center", scrub: true, invalidateOnRefresh: true } });
+
+    const hide = (on) => gsap.to(lines, { opacity: on ? 0 : 1, filter: on ? "blur(2px)" : "blur(0px)", duration: 0.5, ease: "power2.inOut", overwrite: "auto" });
+    ScrollTrigger.create({ trigger: root, start: "center+=10% bottom", end: "center+=10% bottom", onEnter: () => hide(true), onLeaveBack: () => hide(false) });
+
+    const travel = () => parseFloat(getComputedStyle(title).fontSize) * 0.8 + 32;
+    [[lineA, -1], [lineB, 1]].forEach(([line, dir]) => gsap.to(line, { y: () => dir * travel(), ease: "power2.inOut",
+      scrollTrigger: { trigger: root, start: "top top", end: "center+=10% center", scrub: true, invalidateOnRefresh: true } }));
+
+    gsap.fromTo(media, { scale: 1.2 }, { scale: 1, ease: "power2.inOut",
+      scrollTrigger: { trigger: root, start: "center-=10% center", endTrigger: root, end: "bottom top+=10%", scrub: true } });
+
+    const reveal = gsap.timeline({ paused: true });
+    reveal.fromTo(rule, { width: "0%" }, { width: "100%", duration: 0.66, ease: "power2.inOut" }, 0);
+    reveal.fromTo(card, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.1);
+    root.querySelectorAll("[data-reveal]").forEach((el, i) => reveal.fromTo(el,
+      { yPercent: 5, autoAlpha: 0, filter: `blur(${el.dataset.reveal}px)` },
+      { yPercent: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1, ease: "power4.inOut" }, 0.2 * i));
+    let played = false;
+    const show = (on) => {
+      cta.classList.toggle("btn-in", on); // the button pops in with the message
+      /* plays once, muted, the first time it appears; the visitor controls it after that */
+      if (!on) video.pause();
+      else if (!played && !small.matches) { played = true; video.play().catch(() => {}); }
+      gsap.to(content, { autoAlpha: on ? 1 : 0, duration: 0.33, ease: "power2.inOut", overwrite: "auto" });
+      if (on) reveal.timeScale(1).play(); else reveal.timeScale(1.33).reverse();
+    };
+    ScrollTrigger.create({ trigger: root, start: "center+=5% center", end: "center+=5% center", onEnter: () => show(true), onLeaveBack: () => show(false) });
+
+    /* the notes draw themselves each time they come into view */
+    root.querySelectorAll("[data-note]").forEach((note, i) => {
+      const strokes = note.querySelectorAll("[data-draw]"), words = note.querySelectorAll("[data-write] text");
+      const draw = gsap.timeline({ paused: true });
+      strokes.forEach((s) => s.setAttribute("pathLength", "1"));
+      draw.fromTo(strokes, { strokeDasharray: "1 2", strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, stagger: 0.12, ease: "power1.inOut" }, 0);
+      draw.fromTo(words, { clipPath: "inset(-30% 100% -30% -5%)" }, { clipPath: "inset(-30% -5% -30% -5%)", duration: 0.45, stagger: 0.3, ease: "none" }, 0.2);
+      gsap.delayedCall(0.25 + 0.5 * i, () => {
+        gsap.set(note, { autoAlpha: 1 });
+        ScrollTrigger.create({ trigger: note, start: "top bottom", end: "bottom top", onEnter: () => draw.restart(), onEnterBack: () => draw.restart() });
+        draw.restart();
+      });
+    });
+    ScrollTrigger.refresh();
+  }
+
+  function start() {
+    if (window.scrollY > 4 || location.hash) { setupScroll(); return; }
+    /* hold scrolling for the two-second opening */
+    const block = (e) => e.preventDefault();
+    const opts = { passive: false };
+    gsap.timeline({
+      onStart: () => ["wheel", "touchmove"].forEach((t) => root.addEventListener(t, block, opts)),
+      onComplete: () => { ["wheel", "touchmove"].forEach((t) => root.removeEventListener(t, block, opts)); setupScroll(); },
+    })
+      .from(title, { scale: 0.99, filter: "blur(2px)", opacity: 0, duration: 0.55, ease: "power1.out", clearProps: "all" }, 0.25)
+      .from(frame, { width: 0, height: 0, duration: 1.35, ease: "power4.inOut", clearProps: "width,height" }, 0.5);
+  }
+
+  /* wait for the headline font, but never longer than 1.5s */
+  Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(start);
+})();

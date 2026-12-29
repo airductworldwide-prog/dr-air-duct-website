@@ -23,7 +23,7 @@ const KNOWN_SERVICES = {
   "Sanitizing / mold": "Sanitizing / mold",
   "Not sure": "Not sure yet (we'll help you figure it out)",
 };
-const KNOWN_PROPERTY = ["House", "Townhouse", "Condo / apartment", "Business"];
+const KNOWN_PROPERTY = ["House", "Townhouse", "Condo / apartment", "Business", "Industrial"];
 const KNOWN_TIMING = ["As soon as possible", "This week", "In the next 2 weeks", "Just want an estimate"];
 
 function doPost(e) {

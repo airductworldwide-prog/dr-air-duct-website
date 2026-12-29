@@ -33,8 +33,11 @@ const icon = {
 /* ---------- Logo (transparent PNGs from /logo, resized into /images) ---------- */
 const wordmark = (base) => `
   <a class="brand" href="${base}index.html">
-    <img class="brand__logo" src="${base}images/logo.png" alt="${esc(business.name)} home" width="560" height="246">
+    <img class="brand__logo" src="${base}images/logo-header.png" alt="${esc(business.name)} home" width="520" height="222">
   </a>`;
+
+/* ---------- The estimate form's own page: every estimate button goes here ---------- */
+export const estimateUrl = (base) => `${base}free-estimate.html`;
 
 /* ---------- Google Analytics 4 (added once per page, only when a Measurement ID is set) ---------- */
 const gaTag = () => {
@@ -52,7 +55,7 @@ const gaTag = () => {
 };
 
 /* ---------- Head / header / footer ---------- */
-export const head = ({ title, description, base, canonicalPath }) => `<!DOCTYPE html>
+export const head = ({ title, description, base, canonicalPath, extra = "" }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -63,9 +66,9 @@ export const head = ({ title, description, base, canonicalPath }) => `<!DOCTYPE 
 ${gaTag()}<link rel="icon" type="image/png" href="${base}images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Source+Sans+3:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${base}css/styles.css?v=${V}">
-<script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__drMotion)document.documentElement.classList.add("motion-off")},3000);</script>
+${extra}<script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__drMotion)document.documentElement.classList.add("motion-off")},3000);</script>
 <script type="application/ld+json">${JSON.stringify({
   "@context": "https://schema.org",
   "@type": "HVACBusiness",
@@ -83,52 +86,58 @@ ${gaTag()}<link rel="icon" type="image/png" href="${base}images/favicon.png">
 <body>
 <a class="skip" href="#main">Skip to content</a>`;
 
-export const header = ({ base, current = "" }) => `
-<div class="topbar">
-  <div class="wrap topbar__row">
-    <p>Locally owned in South Florida <span aria-hidden="true">·</span> Free estimates <span aria-hidden="true">·</span> ${esc(business.hours)}</p>
-    <a href="tel:${business.phoneHref}">${icon.phone}Call or text ${business.phoneDisplay}</a>
-  </div>
-</div>
-<header class="site-header${current === "" ? " site-header--home" : ""}">
-  <div class="wrap site-header__row">
-    <div class="brand-wrap">
-      ${wordmark(base)}
-      <p class="brand-powered">Powered by <a href="https://airductsouthflorida.com/">Air Duct South Florida</a></p>
+// Header: phone and estimate on the left, logo in the middle, Menu on the right.
+// Menu opens the full-screen panel (styles: "Full-screen menu" in styles.css, motion: top of js/main.js).
+export const header = ({ base, current = "" }) => {
+  const places = [...cities, ...extraCityPages].sort((a, b) => a.name.localeCompare(b.name));
+  const inCity = places.some((c) => c.slug === current);
+  const here = (key) => (key && current === key ? ' aria-current="page"' : "");
+  const big = (href, label, key) => `<li class="sm-item"><div class="sm-row"><a class="sm-link" href="${href}"${here(key)} data-sm-link>${label}</a></div></li>`;
+  const small = (href, label, key, extra = "") => `<li><a class="sm-sublink" href="${href}"${here(key)}><span class="sm-sub" data-sm-sub>${label}${extra}</span></a></li>`;
+  return `
+<header class="site-header${current === "" ? " site-header--home" : ""}" data-sm-header>
+  <div class="site-header__row">
+    <div class="site-header__side">
+      <a class="header-phone" href="tel:${business.phoneHref}" aria-label="Call or text ${business.phoneDisplay}">${icon.phone}<span>${business.phoneDisplay}</span></a>
+      <a class="btn btn--primary header-cta" href="${estimateUrl(base)}"${here("free-estimate")}><span class="header-cta__free">Free&nbsp;</span>Estimate</a>
     </div>
-    <nav class="nav" id="site-nav" aria-label="Main">
-      <ul class="nav__list">
-        <li><a href="${base}services.html"${current === "services" ? ' aria-current="page"' : ""}>Services</a></li>
-        <li><a href="${base}our-work.html"${current === "our-work" ? ' aria-current="page"' : ""}>Our Work</a></li>
-        <li><a href="${base}about.html"${current === "about" ? ' aria-current="page"' : ""}>About Us</a></li>
-        <li><a href="${base}index.html#reviews">Reviews</a></li>
-        <li class="nav__drop">
-          <button class="nav__drop-btn" aria-expanded="false" aria-controls="loc-menu">Locations ${icon.chevron}</button>
-          <ul class="nav__menu nav__menu--cities" id="loc-menu">
-            ${[...cities, ...extraCityPages]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map(
-                (c) =>
-                  `<li><a href="${base}locations/${c.slug}.html"${current === c.slug ? ' aria-current="page"' : ""}>${esc(c.name)}</a></li>`
-              )
-              .join("")}
-            <li class="nav__menu-all"><a href="${base}index.html#service-area">All service areas</a></li>
-          </ul>
-        </li>
-        <li><a href="${base}index.html#faq">FAQ</a></li>
-        <li><a href="https://blog.dandrairductandhvac.com/"${current === "blog" ? ' aria-current="page"' : ""}>Blog</a></li>
-        <li><a href="${base}careers.html"${current === "careers" ? ' aria-current="page"' : ""}>Careers <span class="nav__badge">Hiring</span></a></li>
+    ${wordmark(base)}
+    <button class="sm-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu" data-sm-toggle>
+      <span class="sm-pill" aria-hidden="true"><span class="sm-label sm-label--menu" data-sm-text>Menu</span><span class="sm-label sm-label--close" data-sm-text>Close</span></span>
+      <span class="sm-disc" aria-hidden="true"><span class="sm-diamond"></span><svg class="sm-x" viewBox="0 0 12 12"><path d="M1 1L11 11M1 11L11 1"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="sm-overlay" id="site-nav" tabindex="-1" data-sm-overlay>
+  <nav class="sm-panel" aria-label="Main" data-sm-panel>
+    <ul class="sm-list">
+      ${big(`${base}services.html`, "Services", "services")}
+      ${big(`${base}our-work.html`, "Our Work", "our-work")}
+      ${big(`${base}about.html`, "About Us", "about")}
+      <li class="sm-item"><div class="sm-row"><button class="sm-link" type="button" aria-expanded="false" aria-controls="menu-cities"${inCity ? ' aria-current="true"' : ""} data-sm-link data-sm-cities-open>Locations</button></div></li>
+      <li class="sm-item"><div class="sm-row">
+        <a class="sm-link" href="${estimateUrl(base)}"${here("free-estimate")} data-sm-link>Free Estimate</a>
+        <ul class="sm-secondary">
+          ${small(`${base}index.html#reviews`, "Reviews")}
+          ${small(`${base}index.html#faq`, "FAQ")}
+          ${small("https://blog.dandrairductandhvac.com/", "Blog", "blog")}
+          ${small(`${base}careers.html`, "Careers", "careers", ' <span class="nav__badge">Hiring</span>')}
+          <li class="sm-call"><a class="sm-sublink" href="tel:${business.phoneHref}"><span class="sm-sub" data-sm-sub>Call ${business.phoneDisplay}</span></a></li>
+        </ul>
+      </div></li>
+    </ul>
+    <div class="sm-cities" id="menu-cities" data-sm-cities>
+      <button class="sm-back" type="button" data-sm-cities-close>${icon.arrowLeft} Back to menu</button>
+      <ul>
+        ${places.map((c) => `<li><a href="${base}locations/${c.slug}.html"${here(c.slug)}>${esc(c.name)}</a></li>`).join("")}
+        <li><a href="${base}index.html#service-area">All service areas</a></li>
       </ul>
-    </nav>
-    <div class="site-header__actions">
-      <a class="header-phone" href="tel:${business.phoneHref}">${icon.phone}<span>${business.phoneDisplay}</span></a>
-      <a class="btn btn--primary btn--sm header-cta" href="${["careers", "about", "videos", "blog"].includes(current) ? `${base}index.html` : ""}#quote">Get a Free Estimate</a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">${icon.menu}</button>
     </div>
-  </div>
-</header>`;
+  </nav>
+</div>`;
+};
 
-export const footer = ({ base, quoteHref = "#quote" }) => `
+export const footer = ({ base }) => `
 <section class="closing" aria-labelledby="closing-title">
   <div class="wrap closing__row">
     <div>
@@ -136,7 +145,7 @@ export const footer = ({ base, quoteHref = "#quote" }) => `
       <p>Book a free estimate. A technician looks at your system and gives you the price in person.</p>
     </div>
     <div class="closing__actions">
-      <a class="btn btn--primary btn--lg" href="${quoteHref}">Get a free estimate</a>
+      <a class="btn btn--primary btn--lg" href="${estimateUrl(base)}">Get a free estimate</a>
       <a class="closing__phone" href="tel:${business.phoneHref}">${icon.phone}<span><small>Or call us</small>${business.phoneDisplay}</span></a>
     </div>
   </div>
@@ -146,6 +155,7 @@ export const footer = ({ base, quoteHref = "#quote" }) => `
     <div>
       ${wordmark(base)}
       <p class="site-footer__tag">${esc(business.tagline)}</p>
+      <p class="brand-powered">Powered by <a href="https://airductsouthflorida.com/">Air Duct South Florida</a></p>
     </div>
     <div>
       <h3>Contact</h3>
@@ -180,145 +190,21 @@ export const footer = ({ base, quoteHref = "#quote" }) => `
 </body>
 </html>`;
 
-/* ---------- Quote form: same questions everywhere, tagged by city ---------- */
+/* Answer chips (job application form) */
 const chip = (name, value, label, type = "checkbox") =>
   `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}"><span>${esc(label)}</span></label>`;
 
+/* ---------- Estimate starter: ZIP code, then on to the full form (free-estimate.html) ---------- */
 export const quoteForm = ({ base, city = null }) => `
-<form class="quote" id="quote" novalidate data-city="${city ? esc(city.name) : ""}" aria-labelledby="quote-title">
+<form class="quote" id="quote" action="${estimateUrl(base)}" method="get" aria-labelledby="quote-title">
   ${business.googleRating ? `<a class="quote__rating" href="${business.googleProfile}" target="_blank" rel="noopener"><span class="quote__stars" aria-hidden="true">★★★★★</span> ${esc(business.googleRating)} on Google <span aria-hidden="true">·</span> <u>Read our reviews</u></a>` : ""}
   <h2 class="quote__title" id="quote-title">Get Your Free Estimate${city ? ` in ${esc(city.name)}` : ""}</h2>
-  <div class="watch" data-timer>
-    <svg class="watch__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5"/></svg>
-    <span class="watch__digits" aria-hidden="true" data-timer-num>01:00</span>
-    <span class="watch__text">Fill out this form in under 1 minute to get your free estimate</span>
-    <span class="watch__bar" aria-hidden="true"><span></span></span>
+  <p class="quote__lead">Answer a few quick questions. It takes about a minute.</p>
+  <div class="field">
+    <label class="field__label" for="zip">Your ZIP code</label>
+    <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" title="5-digit ZIP code">
   </div>
-  <div class="quote__track" aria-hidden="true">
-    <div class="quote__fill"></div>
-  </div>
-  <p class="quote__stepcount" aria-live="polite">Step <span data-step-num>1</span> of 3</p>
-
-  <fieldset class="quote__step" data-step="1">
-    <legend>What do you need cleaned?</legend>
-    <div class="field" data-group="services">
-      <span class="field__label" id="lbl-services">Services <span class="req" aria-hidden="true">*</span></span>
-      <div class="chips" role="group" aria-labelledby="lbl-services" aria-describedby="err-services">
-        ${chip("services", "Air ducts", "Air ducts")}
-        ${chip("services", "Vent deep cleaning", "Vent deep cleaning")}
-        ${chip("services", "Dryer vent", "Dryer vent")}
-        ${chip("services", "HVAC system", "HVAC system")}
-        ${chip("services", "Coil", "Coil")}
-        ${chip("services", "Blower", "Blower")}
-        ${chip("services", "Sanitizing / mold", "Sanitizing / mold")}
-        ${chip("services", "Not sure", "Not sure yet")}
-      </div>
-      <p class="field__error" id="err-services"></p>
-    </div>
-    <div class="field-row">
-      <div class="field">
-        <label class="field__label" for="property">Property type <span class="req" aria-hidden="true">*</span></label>
-        <select id="property" name="property" required aria-describedby="err-property">
-          <option value="">Please select</option>
-          <option>House</option><option>Townhouse</option><option>Condo / apartment</option><option>Business</option>
-        </select>
-        <p class="field__error" id="err-property"></p>
-      </div>
-      <div class="field">
-        <label class="field__label" for="systems">AC systems <span class="req" aria-hidden="true">*</span></label>
-        <select id="systems" name="systems" required aria-describedby="err-systems">
-          <option value="">Please select</option>
-          <option>1</option><option>2</option><option>3 or more</option><option>Not sure</option>
-        </select>
-        <p class="field__error" id="err-systems"></p>
-      </div>
-    </div>
-    <div class="field">
-      <label class="field__label" for="vents">About how many vents?</label>
-      <select id="vents" name="vents">
-        <option value="">Not sure</option>
-        <option>Under 10</option><option>10–15</option><option>16–25</option><option>More than 25</option>
-      </select>
-    </div>
-  </fieldset>
-
-  <fieldset class="quote__step" data-step="2" hidden>
-    <legend>Where and when?</legend>
-    <div class="field-row">
-      <div class="field">
-        <label class="field__label" for="zip">ZIP code <span class="req" aria-hidden="true">*</span></label>
-        <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" required pattern="[0-9]{5}" aria-describedby="err-zip">
-        <p class="field__error" id="err-zip"></p>
-      </div>
-      ${
-        city
-          ? `<input type="hidden" name="city" value="${esc(city.name)}">
-      <div class="field"><span class="field__label">City</span><p class="field__static">${icon.pin}${esc(city.name)}</p></div>`
-          : `<div class="field">
-        <label class="field__label" for="city">City <span class="req" aria-hidden="true">*</span></label>
-        <select id="city" name="city" required aria-describedby="err-city">
-          <option value="">Please select</option>
-          ${cities.map((c) => `<option>${esc(c.name)}</option>`).join("")}
-          <option>Other South Florida city</option>
-        </select>
-        <p class="field__error" id="err-city"></p>
-      </div>`
-      }
-    </div>
-    <div class="field">
-      <span class="field__label" id="lbl-timing">When would you like it done? <span class="req" aria-hidden="true">*</span></span>
-      <div class="chips" role="radiogroup" aria-labelledby="lbl-timing" aria-describedby="err-timing" data-group="timing">
-        ${chip("timing", "As soon as possible", "As soon as possible", "radio")}
-        ${chip("timing", "This week", "This week", "radio")}
-        ${chip("timing", "In the next 2 weeks", "Next 2 weeks", "radio")}
-        ${chip("timing", "Just want an estimate", "Just want an estimate", "radio")}
-      </div>
-      <p class="field__error" id="err-timing"></p>
-    </div>
-  </fieldset>
-
-  <fieldset class="quote__step" data-step="3" hidden>
-    <legend>How do we reach you?</legend>
-    <div class="field">
-      <label class="field__label" for="name">Full name <span class="req" aria-hidden="true">*</span></label>
-      <input id="name" name="name" autocomplete="name" required aria-describedby="err-name">
-      <p class="field__error" id="err-name"></p>
-    </div>
-    <div class="field-row">
-      <div class="field">
-        <label class="field__label" for="phone">Phone <span class="req" aria-hidden="true">*</span></label>
-        <input id="phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="err-phone">
-        <p class="field__error" id="err-phone"></p>
-      </div>
-      <div class="field">
-        <label class="field__label" for="email">Email <span class="req" aria-hidden="true">*</span></label>
-        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="err-email">
-        <p class="field__error" id="err-email"></p>
-      </div>
-    </div>
-    <div class="field">
-      <label class="field__label" for="notes">Anything we should know?</label>
-      <textarea id="notes" name="notes" rows="2" placeholder="Pets, allergies, gate code, best time to call…"></textarea>
-    </div>
-    <div class="field">
-      <label class="consent"><input type="checkbox" name="consent" value="yes" required aria-describedby="err-consent">
-        <span>I agree that ${esc(business.name)} may contact me by call or text about my estimate. Message and data rates may apply. Reply STOP to opt out.</span></label>
-      <p class="field__error" id="err-consent"></p>
-    </div>
-  </fieldset>
-
-  <div class="quote__done" hidden tabindex="-1">
-    <span class="quote__done-icon">${icon.check}</span>
-    <h3>Request sent</h3>
-    <p>Thanks! We'll reach out shortly to schedule your free estimate. Need it faster? Call <a href="tel:${business.phoneHref}">${business.phoneDisplay}</a>.</p>
-  </div>
-  <p class="quote__fail" role="alert" hidden></p>
-
-  <div class="quote__nav">
-    <button type="button" class="btn btn--text" data-back hidden>${icon.arrowLeft} Back</button>
-    <button type="button" class="btn btn--primary btn--wide" data-next>Next</button>
-    <button type="submit" class="btn btn--primary btn--wide" data-submit hidden>Request my free estimate</button>
-  </div>
+  <div class="quote__nav"><button type="submit" class="btn btn--primary btn--wide">Start my free estimate</button></div>
   <p class="quote__call">Or call us now <a href="tel:${business.phoneHref}">${business.phoneDisplay}</a></p>
 </form>`;
 
@@ -338,7 +224,7 @@ export const servicesSection = ({ base = "" } = {}) => {
       <h3>${esc(estimate.title)}</h3>
       ${estimate.benefit ? `<p class="svc-benefit"><strong>What you get:</strong> ${esc(estimate.benefit)}</p>` : ""}
       <p>${esc(estimate.body)}</p>
-      <a class="btn btn--primary" href="#quote">Get a free estimate</a>
+      <a class="btn btn--primary" href="${estimateUrl(base)}">Get a free estimate</a>
     </div>
     <ul class="svc-list">
       ${rest
@@ -608,7 +494,7 @@ export const processSection = ({ base }) => `
         <li><h3>Pick a time</h3><p>Choose a day that works for you. We'll confirm by text the day before and when we're on the way.</p></li>
         <li><h3>We clean, you check</h3><p>We protect your floors, clean the full system, and walk you through the before-and-after before we leave.</p></li>
       </ol>
-      <a class="btn btn--primary" href="#quote">Book my free estimate</a>
+      <a class="btn btn--primary" href="${estimateUrl(base)}">Book my free estimate</a>
     </div>
   </div>
 </section>`;
@@ -692,7 +578,117 @@ export const areaSection = ({ base, exclude = null, extra = [] }) => `
   </div>
 </section>`;
 
-/* ---------- Hero ---------- */
+const trustStrip = () => `
+<section class="trust" aria-label="Why homeowners pick D&amp;R">
+  <ul class="wrap trust__row">
+    <li>${icon.tag}<span><strong>Free estimates</strong>Know the price first</span></li>
+    <li>${icon.check}<span><strong>Licensed HVAC pro</strong>On our team</span></li>
+    <li>${icon.camera}<span><strong>Before &amp; after photos</strong>See what you paid for</span></li>
+    <li>${icon.home}<span><strong>Owner-operated</strong>Talk to the owner</span></li>
+  </ul>
+</section>`;
+
+/* ---------- Homepage hero (css/hero.css, js/hero.js) ---------- */
+// The form used to be on the homepage: old links to /#quote are sent to its own page.
+export const homeHeroHead = ({ base }) => `<script>if(location.hash==="#quote")location.replace("${estimateUrl(base)}"+location.search)</script>
+<link rel="preload" as="image" href="${base}images/hero-technician.jpg?v=${V}">
+<link href="https://api.fontshare.com/v2/css?f[]=ranade@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="${base}css/hero.css?v=${V}">
+`;
+
+export const homeHero = ({ base, lines, heading, body }) => `
+<section class="hx" data-hero-expand data-film-src="${base}images/daniel-intro.mp4">
+  <div class="hx-track">
+    <div class="hx-wrap">
+      <svg class="hx-note hx-note-a" data-note viewBox="0 0 176 118" aria-hidden="true">
+        <path data-draw d="M4 24L23 7l20 16"/><path data-draw d="M9 21c0 8-1 14 0 21 10 1 20 0 29 0 1-7 0-14 0-22"/><path data-draw d="M19 41c0-5-1-9 0-13 3-1 6 0 9 0v13"/>
+        <g data-write transform="rotate(-8 90 60)">
+          <text x="56" y="32">Locally</text>
+          <text x="40" y="60">owned in</text>
+          <text x="30" y="88">South Florida</text>
+        </g>
+      </svg>
+      <svg class="hx-note hx-note-b" data-note viewBox="0 0 156 102" aria-hidden="true">
+        <path data-draw d="M92 18c18-2 36-2 54-1 2 12 1 26 1 38-18 2-38 1-55 1-1-13-1-26 0-38z"/><path data-draw d="M100 27c13-1 26 0 39-1"/><path data-draw d="M100 37c13 1 26-1 39 0"/><path data-draw d="M100 47c13-1 26 0 38-1"/>
+        <path data-draw d="M104 64c-4 6 4 9 0 16"/><path data-draw d="M120 64c-4 7 4 11 0 19"/><path data-draw d="M136 64c-4 6 4 9 0 16"/>
+        <g data-write transform="rotate(-7 40 66)"><text x="0" y="62">Fresh</text><text x="14" y="88">airflow</text></g>
+      </svg>
+      <svg class="hx-note hx-note-c" data-note viewBox="0 0 228 108" aria-hidden="true">
+        <path data-draw d="M165 15c-6 0-11 0-16 1-1 20-1 41 0 62 17 1 35 1 52 0 1-21 1-42 0-62-5-1-10-1-16-1"/><path data-draw d="M165 10c3 0 5 0 6-1 1-6 7-6 8 0 1 1 3 1 6 1 1 4 1 7 0 11-7 1-13 1-20 0-1-4-1-7 0-11z"/>
+        <path data-draw d="M157 36l3 3 6-7"/><path data-draw d="M172 36c7-1 14 0 21-1"/><path data-draw d="M157 50l3 3 6-7"/><path data-draw d="M172 50c7 1 14 0 21 0"/><path data-draw d="M157 64l3 3 6-7"/><path data-draw d="M172 64c6-1 11 0 16-1"/>
+        <path data-draw d="M122 56l14-9M128 45l9 1-3 9"/>
+        <g data-write transform="rotate(6 62 70)">
+          <text x="18" y="52">Easy to</text>
+          <text x="26" y="80">work with</text>
+        </g>
+      </svg>
+      <div class="hx-frame" data-frame>
+        <h1 class="hx-title" data-title><span class="hx-line-a" data-line-a>${lines[0]}</span> <span class="hx-line-b" data-line-b>${lines[1]}</span></h1>
+        <div class="hx-clip"><div class="hx-media" data-media><img src="${base}images/hero-technician.jpg?v=${V}" alt="Technician in a D&amp;R shirt cleaning a ceiling air duct with a vacuum hose" width="1084" height="1451" fetchpriority="high"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="hx-info">
+    <div class="hx-infowrap">
+      <div class="hx-content" data-content>
+        <div class="hx-cols">
+          <div class="hx-left">
+            <span class="hx-rule" data-rule></span>
+            <h2 data-reveal="1">${heading}</h2>
+            <p data-reveal="1.5">${body}</p>
+            <div class="hx-actions" data-reveal="1.5"><a class="btn btn--primary" href="${estimateUrl(base)}">Free Estimate Form</a><a class="hx-more" href="${base}videos.html">Watch more videos</a></div>
+          </div>
+          <div class="hx-video" data-video-card>
+            <div class="hx-tag" data-tag><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m23 7-7 5 7 5zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2"/></svg><span>Hear from Daniel (0:46)</span></div>
+            <div class="hx-video__box">
+              <video data-hero-video src="${base}images/daniel-intro.mp4" poster="${base}images/daniel-intro-poster.jpg" muted playsinline controls preload="none" width="360" height="640" aria-label="Video: Daniel explains how to get a free estimate"></video>
+              <button type="button" class="hx-play" data-play aria-label="Play Daniel's video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.600c0-.8.9-1.300 1.600-.9l11 7.400c.6.400.6 1.400 0 1.800l-11 7.400c-.7.400-1.600-.1-1.600-.9z"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <dialog class="hx-film" data-film aria-label="Video from Daniel">
+    <button type="button" class="btn btn--sm" data-close>Close</button>
+    <div data-film-body></div>
+  </dialog>
+</section>
+${trustStrip()}
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="${base}js/hero.js?v=${V}" defer></script>`;
+
+/* ---------- Free estimate page (free-estimate.html): full-screen form ----------
+   The questions are in js/estimate.js, the look is in css/estimate.css. It has no menu or footer on purpose. */
+const backArrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
+export const estimateHead = ({ base }) => `<link rel="stylesheet" href="${base}css/estimate.css?v=${V}">\n`;
+export const estimatePage = ({ base }) => `
+<main id="main" class="fn" data-fn data-phone="${business.phoneDisplay}" data-phone-href="${business.phoneHref}" data-business="${esc(business.name)}" data-rating="${esc(business.googleRating || "")}" data-cities="${esc(JSON.stringify(Object.fromEntries([...cities, ...extraCityPages].map((c) => [c.slug, c.name]))))}">
+  <h1 class="fn-title">Free estimate form</h1>
+  <div class="fn-top">
+    <button type="button" class="fn-icon" data-back aria-label="Previous question" disabled>${backArrow}</button>
+    <img src="${base}images/logo-header.png?v=${V}" alt="${esc(business.name)}" width="520" height="222">
+    <a class="fn-icon" data-close href="${base}index.html" aria-label="Close the form"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+  </div>
+  <div class="fn-prog" aria-hidden="true"></div>
+  <p class="fn-count" aria-live="polite"></p>
+  <div class="fn-stage"><noscript><p class="fn-help">Call or text us for your free estimate: <a href="tel:${business.phoneHref}">${business.phoneDisplay}</a></p></noscript></div>
+  <div class="fn-bar">
+    <p class="fn-hint" role="alert"></p>
+    <div class="fn-bar-in">
+      <button type="button" class="fn-btn line" data-back hidden>${backArrow} Back</button>
+      <button type="button" class="fn-btn" data-next>Continue</button>
+    </div>
+  </div>
+</main>
+<script src="${base}js/config.js?v=${V}"></script>
+<script src="${base}js/main.js?v=${V}" defer></script>
+<script src="${base}js/estimate.js?v=${V}" defer></script>
+</body>
+</html>`;
+
+/* ---------- Hero (city pages) ---------- */
 export const hero = ({ base, heading, body, city = null, bg = null }) => `
 <section class="hero">
   ${bg ? `<img class="hero__bg hero__bg--city" src="${base}${bg}" alt="" width="1200" height="800">` : `<img class="hero__bg" src="${base}images/tech-hose.jpg" alt="" width="896" height="1010">`}
@@ -704,7 +700,7 @@ export const hero = ({ base, heading, body, city = null, bg = null }) => `
       <p class="hero__body">${body}</p>
       <div class="hero__cta">
         <div class="hero__cta-buttons">
-          <a class="btn btn--primary hero__cta-main" href="#quote">Get my free estimate</a>
+          <a class="btn btn--primary hero__cta-main" href="${estimateUrl(base)}">Get my free estimate</a>
           <a class="btn hero__cta-call" href="tel:${business.phoneHref}">${icon.phone} Call or text ${esc(business.phoneDisplay)}</a>
         </div>
         <p class="hero__cta-note">Takes under 1 minute <span aria-hidden="true">·</span> Price given in person before any work <span aria-hidden="true">·</span> Before &amp; after photos with every job <span aria-hidden="true">·</span> No obligation</p>
@@ -713,35 +709,7 @@ export const hero = ({ base, heading, body, city = null, bg = null }) => `
     ${quoteForm({ base, city })}
   </div>
 </section>
-<section class="trust" aria-label="Why homeowners pick D&amp;R">
-  <ul class="wrap trust__row">
-    <li>${icon.tag}<span><strong>Free estimates</strong>Know the price first</span></li>
-    <li>${icon.check}<span><strong>Licensed HVAC pro</strong>On our team</span></li>
-    <li>${icon.camera}<span><strong>Before &amp; after photos</strong>See what you paid for</span></li>
-    <li>${icon.home}<span><strong>Owner-operated</strong>Talk to the owner</span></li>
-  </ul>
-</section>`;
-
-/* ---------- Intro video (home): plays once by itself when scrolled into view, then stays paused ---------- */
-export const introVideo = ({ base }) => `
-<section class="section intro-video" aria-labelledby="intro-video-title">
-  <div class="wrap intro-video__grid">
-    <div class="intro-video__copy">
-      <p class="eyebrow">Watch</p>
-      <h2 id="intro-video-title">How Long Does It Take To Get A Free Estimate?</h2>
-      <p class="lede">Looking for air duct cleaning or HVAC service in South Florida? Daniel shows you how to get your free estimate, right here on our site.</p>
-      <div class="intro-video__actions"><a class="btn btn--primary" href="#quote">Get my free estimate</a><a class="intro-video__more" href="${base}videos.html">Watch more videos →</a></div>
-    </div>
-    <p class="intro-video__note" aria-hidden="true">
-      <span>From Daniel</span>
-      <svg class="intro-video__arrow" viewBox="0 0 120 70" fill="none"><path d="M6 14c30-12 70-10 98 30" /><path d="M88 42l17 4 2-18" /></svg>
-      <svg class="intro-video__arrow intro-video__arrow--down" viewBox="0 0 60 80" fill="none"><path d="M14 4c22 14 26 40 18 66" /><path d="M20 58l12 14 12-14" /></svg>
-    </p>
-    <figure class="intro-video__frame">
-      <video data-autoplay-once src="${base}images/daniel-intro.mp4" poster="${base}images/daniel-intro-poster.jpg" muted playsinline controls preload="metadata" width="360" height="640" aria-label="Video: a message from Daniel at D&amp;R Air Duct Cleaning"></video>
-    </figure>
-  </div>
-</section>`;
+${trustStrip()}`;
 
 /* ---------- Videos page ---------- */
 const clips = [
@@ -762,7 +730,7 @@ ${pageHero({ base, eyebrow: "Videos", title: "Watch our videos", lede: "Short vi
     </ul>
     <div class="clips__cta">
       <p>Ready? It takes under a minute.</p>
-      <a class="btn btn--primary btn--lg" href="${base}index.html#quote">Get my free estimate</a>
+      <a class="btn btn--primary btn--lg" href="${estimateUrl(base)}">Get my free estimate</a>
     </div>
   </div>
 </section>`;
@@ -963,7 +931,7 @@ export const servicesGuideSections = ({ base, firstId = "services", eyebrows = [
       <h3>${esc(estimate.title)}</h3>
       ${estimate.benefit ? `<p class="svc-benefit"><strong>What you get:</strong> ${esc(estimate.benefit)}</p>` : ""}
       <p>${esc(estimate.body)}</p>
-      <a class="btn btn--primary" href="#quote">Get a free estimate</a>
+      <a class="btn btn--primary" href="${estimateUrl(base)}">Get a free estimate</a>
     </div>
     <div class="svc-details">${rest.map(card).join("")}</div>
   </div>
@@ -982,7 +950,7 @@ ${pageHero({
   crumb: "Services",
   title: esc(g.hero.title),
   lede: esc(g.hero.lede),
-  actions: `<div class="page-hero__actions"><a class="btn btn--primary" href="#symptoms">What are you noticing?</a><a class="btn btn--white" href="#quote">Get a free estimate</a></div>`,
+  actions: `<div class="page-hero__actions"><a class="btn btn--primary" href="#symptoms">What are you noticing?</a><a class="btn btn--white" href="${estimateUrl(base)}">Get a free estimate</a></div>`,
 })}
 ${servicesGuideSections({ base, firstId: "symptoms" })}
 <section class="section section--gray" aria-labelledby="est-title">
@@ -999,7 +967,7 @@ ${faqSection()}
   <div class="wrap work-quote__grid">
     <div>
       <h2>Still not sure? That's what the free estimate is for.</h2>
-      <p class="lede">Pick "Not sure yet" in the form. A technician looks at your system, explains what they find and gives you the price in person.</p>
+      <p class="lede">Pick "Not sure" in the form. A technician looks at your system, explains what they find and gives you the price in person.</p>
     </div>
     ${quoteForm({ base })}
   </div>

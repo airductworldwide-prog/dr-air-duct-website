@@ -4,8 +4,8 @@ import { writeFileSync, readFileSync, mkdirSync, readdirSync, rmSync, cpSync, ex
 import { business, cities, extraCityPages, estimateInfo, cityPhotos } from "./src/data.mjs";
 import { blogPosts } from "./src/blog-posts.mjs";
 import { bookPage } from "./src/book.mjs";
-import { introVideo, videosPageBody,
-  head, header, footer, hero, servicesSection, processSection, servicesPage, servicesGuideSections,
+import { videosPageBody,
+  head, header, footer, hero, homeHero, homeHeroHead, estimatePage, estimateHead, estimateUrl, servicesSection, processSection, servicesPage, servicesGuideSections,
   reviewsSection, faqSection, areaSection, workPage, workTeaser, aboutSection, whyUsSection, teamSection, hiringBand, careersPage, aboutPageBody, esc,
 } from "./src/templates.mjs";
 
@@ -55,15 +55,16 @@ const home = () => {
       base,
       title: `Air Duct Cleaning in South Florida | ${business.name}`,
       description: `Air duct, AC coil and dryer vent cleaning across ${business.counties}. Get a free estimate from ${business.name}.`,
+      extra: homeHeroHead({ base }),
     }),
     header({ base }),
     `<main id="main">`,
-    hero({
+    homeHero({
       base,
+      lines: ["Cleaner air,", "fresher home"],
       heading: "Cleaner air for South&nbsp;Florida homes",
       body: `${business.name} cleans the ducts, coils and vents your AC pushes air through every day, so less dust blows back into your rooms. Book a free estimate, and you'll get the price in person before any work starts.`,
     }),
-    introVideo({ base }),
     servicesGuideSections({ base, firstId: "services", eyebrows: ["Our services", "How your AC works", "What we do"] }),
     aboutSection({ base }),
     teamSection({ base }),
@@ -104,7 +105,7 @@ const aboutLanding = () => {
     `<main id="main">`,
     aboutPageBody({ base }),
     `</main>`,
-    footer({ base, quoteHref: "index.html#quote" }),
+    footer({ base }),
   ].join("\n");
 };
 
@@ -120,7 +121,20 @@ const videosLanding = () => {
     `<main id="main">`,
     videosPageBody({ base }),
     `</main>`,
-    footer({ base, quoteHref: "index.html#quote" }),
+    footer({ base }),
+  ].join("\n");
+};
+
+const estimateLanding = () => {
+  const base = "";
+  return [
+    head({
+      base,
+      title: `Free Estimate Form | ${business.name}`,
+      description: `Request a free air duct, dryer vent or HVAC cleaning estimate from ${business.name}. Serving ${business.counties}. Takes about a minute.`,
+      extra: estimateHead({ base }),
+    }).replace("<body>", '<body class="fn-page">'),
+    estimatePage({ base }),
   ].join("\n");
 };
 
@@ -136,7 +150,7 @@ const careersLanding = () => {
     `<main id="main">`,
     careersPage({ base }),
     `</main>`,
-    footer({ base, quoteHref: "index.html#quote" }),
+    footer({ base }),
   ].join("\n");
 };
 
@@ -184,7 +198,7 @@ const cityPage = (city) => {
 };
 
 /* Extra city page (not in the menu): same layout as the other city pages, with its own copy
-   and a "What happens at your free estimate?" section that points to the existing form (#quote). */
+   and a "What happens at your free estimate?" section that points to the estimate form. */
 const extraCityPage = (city) => {
   const base = "../";
   return [
@@ -209,7 +223,7 @@ const extraCityPage = (city) => {
           <p class="lede">${esc(city.estimateLede)}</p>
         </div>
         <ol class="est-steps">${estimateInfo.cards.map((st) => `<li><h3>${esc(st.title)}</h3><p>${esc(st.text)}</p></li>`).join("")}</ol>
-        <a class="btn btn--primary btn--lg" href="#quote">${esc(estimateInfo.button)}</a>
+        <a class="btn btn--primary btn--lg" href="${estimateUrl(base)}">${esc(estimateInfo.button)}</a>
       </div>
     </section>`,
     servicesSection({ base }),
@@ -225,6 +239,7 @@ const extraCityPage = (city) => {
 writeFileSync("index.html", home());
 writeFileSync("our-work.html", workLanding());
 writeFileSync("careers.html", careersLanding());
+writeFileSync("free-estimate.html", estimateLanding());
 writeFileSync("book.html", bookPage());
 writeFileSync("about.html", aboutLanding());
 writeFileSync("videos.html", videosLanding());
@@ -277,7 +292,7 @@ const blogCta = () => `
   <h2>Get a free in-person estimate</h2>
   <p>A D&amp;R technician checks your system, explains what they find and gives you the price before any work starts.</p>
   <div class="post-cta__actions">
-    <a class="btn btn--primary" href="${SITE}#quote">Request a free estimate</a>
+    <a class="btn btn--primary" href="${estimateUrl(SITE)}">Request a free estimate</a>
     <a class="btn btn--outline" href="tel:${business.phoneHref}">Call ${esc(business.phoneDisplay)}</a>
   </div>
 </aside>`;
@@ -305,7 +320,7 @@ const blogIndex = () => [
 </section>
 <section class="section section--gray"><div class="wrap">${blogCta()}</div></section>
 </main>`,
-  footer({ base: SITE, quoteHref: `${SITE}#quote` }),
+  footer({ base: SITE }),
 ].join("\n");
 const blogPost = (p) => {
   const others = blogPosts.filter((o) => o.slug !== p.slug).slice(0, 3);
@@ -339,7 +354,7 @@ const blogPost = (p) => {
   </div>
 </section>
 </main>`,
-    footer({ base: SITE, quoteHref: `${SITE}#quote` }),
+    footer({ base: SITE }),
   ].join("\n");
 };
 mkdirSync("blog", { recursive: true });
@@ -356,6 +371,7 @@ const today = new Date().toISOString().slice(0, 10);
 const mainPages = [
   ["index.html", ""],
   ["services.html", "services"],
+  ["free-estimate.html", "free-estimate"],
   ["about.html", "about"],
   ["our-work.html", "our-work"],
   ["videos.html", "videos"],
@@ -390,7 +406,7 @@ console.log(
 const OUT = "site-to-upload";
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ["index.html", "about.html", "our-work.html", "careers.html", "videos.html", "services.html", "book.html", "partners.html"]) cpSync(f, `${OUT}/${f}`);
+for (const f of ["index.html", "about.html", "our-work.html", "careers.html", "videos.html", "services.html", "free-estimate.html", "book.html", "partners.html"]) cpSync(f, `${OUT}/${f}`);
 for (const d of ["locations", "blog", "css", "js", "images", "work"]) cpSync(d, `${OUT}/${d}`, { recursive: true, filter: (p) => !p.endsWith(".DS_Store") });
 mkdirSync(`${OUT}/team`);
 for (const f of readdirSync("team")) if (!f.includes("original") && !f.startsWith(".")) cpSync(`team/${f}`, `${OUT}/team/${f}`);
