@@ -62,11 +62,13 @@ export const head = ({ title, description, base, canonicalPath, extra = "" }) =>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="theme-color" content="#B3122B">
+<meta name="theme-color" content="#0B1B36">
 ${gaTag()}<link rel="icon" type="image/png" href="${base}images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Source+Sans+3:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Montserrat:wght@600..800&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=ranade@500,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${base}css/styles.css?v=${V}">
 ${extra}<script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.__drMotion)document.documentElement.classList.add("motion-off")},3000);</script>
 <script type="application/ld+json">${JSON.stringify({
@@ -80,7 +82,7 @@ ${extra}<script>document.documentElement.classList.add("js");setTimeout(function
   email: business.email,
   areaServed: cities.map((c) => `${c.name}, FL`),
   slogan: business.tagline,
-  sameAs: ["https://www.facebook.com/airductsouthflorida", "https://www.instagram.com/airductsouthflorida"],
+  sameAs: [business.facebook, business.instagram],
 })}</script>
 </head>
 <body>
@@ -88,60 +90,87 @@ ${extra}<script>document.documentElement.classList.add("js");setTimeout(function
 
 // Header: phone and estimate on the left, logo in the middle, Menu on the right.
 // Menu opens the full-screen panel (styles: "Full-screen menu" in styles.css, motion: top of js/main.js).
+/* Phones and tablets: a small centred header whose button opens a card under it (js/main.js, "Header" in css/styles.css) */
+const phoneMenu = ({ base, places, current }) => {
+  const roll = (label) => `<span data-dd-roll>${label}</span>`;
+  const item = (href, label, key, extra = "") => `<li><a class="dd-link" href="${href}" data-dd-link${key && current === key ? ' aria-current="page"' : ""}>${roll(label)}${extra}</a></li>`;
+  return `<nav class="dd" data-dd aria-label="Main">
+    <div class="dd-column">
+      <div class="dd-header">
+        <div class="dd-bar">
+          ${wordmark(base)}
+          <a class="btn btn--primary dd-cta" href="${estimateUrl(base)}">Free Estimate</a>
+        </div>
+        <button class="dd-trigger" type="button" data-dd-trigger aria-expanded="false" aria-controls="dd-panel" aria-label="Open menu">
+          <span class="dd-trigger-fill"></span><span class="dd-line dd-line-1"></span><span class="dd-line dd-line-2"></span><span class="dd-line dd-line-3"></span>
+        </button>
+      </div>
+      <div class="dd-backdrop" data-dd-backdrop></div>
+      <div class="dd-panel" id="dd-panel" data-dd-panel inert>
+        <p class="dd-note">Menu</p>
+        <ul class="dd-list dd-list-main">
+          ${item(`${base}services.html`, "Services", "services")}
+          ${item(`${base}our-work.html`, "Our Work", "our-work")}
+          ${item(`${base}about.html`, "About Us", "about")}
+          <li>
+            <button class="dd-link" type="button" data-dd-cities aria-expanded="false" aria-controls="dd-cities">${roll("Locations")}${icon.chevron}</button>
+            <ul class="dd-cities" id="dd-cities">
+              ${places.map((c) => `<li><a href="${base}locations/${c.slug}.html" data-dd-link${c.slug === current ? ' aria-current="page"' : ""}>${esc(c.name)}</a></li>`).join("")}
+            </ul>
+          </li>
+          ${item(`${base}index.html#faq`, "FAQ")}
+          ${item(`${base}careers.html`, "Careers", "careers", '<span class="nav__badge">Hiring</span>')}
+        </ul>
+        <div class="dd-rule"></div>
+        <div class="dd-group">
+          <p class="dd-note">Get in touch</p>
+          <ul class="dd-list dd-list-side">
+            ${item(`tel:${business.phoneHref}`, `Call ${business.phoneDisplay}`)}
+            ${item(`mailto:${business.email}`, business.email)}
+            ${item(business.instagram, "Instagram")}
+            ${item(business.facebook, "Facebook")}
+          </ul>
+        </div>
+        <div class="dd-foot"><a class="btn btn--primary btn--wide" href="${estimateUrl(base)}" data-dd-link>Free Estimate</a></div>
+      </div>
+    </div>
+  </nav>`;
+};
+
 export const header = ({ base, current = "" }) => {
   const places = [...cities, ...extraCityPages].sort((a, b) => a.name.localeCompare(b.name));
   const inCity = places.some((c) => c.slug === current);
-  const here = (key) => (key && current === key ? ' aria-current="page"' : "");
-  const big = (href, label, key) => `<li class="sm-item"><div class="sm-row"><a class="sm-link" href="${href}"${here(key)} data-sm-link>${label}</a></div></li>`;
-  const small = (href, label, key, extra = "") => `<li><a class="sm-sublink" href="${href}"${here(key)}><span class="sm-sub" data-sm-sub>${label}${extra}</span></a></li>`;
+  const link = (href, label, key) => `<li><a href="${href}"${key && current === key ? ' aria-current="page"' : ""}>${label}</a></li>`;
   return `
-<header class="site-header${current === "" ? " site-header--home" : ""}" data-sm-header>
-  <div class="site-header__row">
-    <div class="site-header__side">
-      <a class="header-phone" href="tel:${business.phoneHref}" aria-label="Call or text ${business.phoneDisplay}">${icon.phone}<span>${business.phoneDisplay}</span></a>
-      <a class="btn btn--primary header-cta" href="${estimateUrl(base)}"${here("free-estimate")}><span class="header-cta__free">Free&nbsp;</span>Estimate</a>
-    </div>
-    ${wordmark(base)}
-    <button class="sm-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu" data-sm-toggle>
-      <span class="sm-pill" aria-hidden="true"><span class="sm-label sm-label--menu" data-sm-text>Menu</span><span class="sm-label sm-label--close" data-sm-text>Close</span></span>
-      <span class="sm-disc" aria-hidden="true"><span class="sm-diamond"></span><svg class="sm-x" viewBox="0 0 12 12"><path d="M1 1L11 11M1 11L11 1"/></svg></span>
-    </button>
-  </div>
-</header>
-<div class="sm-overlay" id="site-nav" tabindex="-1" data-sm-overlay>
-  <nav class="sm-panel" aria-label="Main" data-sm-panel>
-    <ul class="sm-list">
-      ${big(`${base}services.html`, "Services", "services")}
-      ${big(`${base}our-work.html`, "Our Work", "our-work")}
-      ${big(`${base}about.html`, "About Us", "about")}
-      <li class="sm-item"><div class="sm-row"><button class="sm-link" type="button" aria-expanded="false" aria-controls="menu-cities"${inCity ? ' aria-current="true"' : ""} data-sm-link data-sm-cities-open>Locations</button></div></li>
-      <li class="sm-item"><div class="sm-row">
-        <a class="sm-link" href="${estimateUrl(base)}"${here("free-estimate")} data-sm-link>Free Estimate</a>
-        <ul class="sm-secondary">
-          ${small(`${base}index.html#reviews`, "Reviews")}
-          ${small(`${base}index.html#faq`, "FAQ")}
-          ${small("https://blog.dandrairductandhvac.com/", "Blog", "blog")}
-          ${small(`${base}careers.html`, "Careers", "careers", ' <span class="nav__badge">Hiring</span>')}
-          <li class="sm-call"><a class="sm-sublink" href="tel:${business.phoneHref}"><span class="sm-sub" data-sm-sub>Call ${business.phoneDisplay}</span></a></li>
-        </ul>
-      </div></li>
+<header class="site-header${current === "" ? " site-header--home" : ""}">
+  ${wordmark(base)}
+  <nav class="nav" id="site-nav" aria-label="Main">
+    <ul class="nav__list">
+      ${link(`${base}services.html`, "Services", "services")}
+      ${link(`${base}our-work.html`, "Our Work", "our-work")}
+      ${link(estimateUrl(base), "Free Estimate", "free-estimate")}
     </ul>
-    <div class="sm-cities" id="menu-cities" data-sm-cities>
-      <button class="sm-back" type="button" data-sm-cities-close>${icon.arrowLeft} Back to menu</button>
-      <ul>
-        ${places.map((c) => `<li><a href="${base}locations/${c.slug}.html"${here(c.slug)}>${esc(c.name)}</a></li>`).join("")}
-        <li><a href="${base}index.html#service-area">All service areas</a></li>
-      </ul>
-    </div>
+    <ul class="nav__list">
+      ${link(`${base}about.html`, "About Us", "about")}
+      <li class="nav__drop">
+        <button class="nav__drop-btn" type="button" aria-expanded="false" aria-controls="loc-menu"${inCity ? ' aria-current="true"' : ""}>Locations ${icon.chevron}</button>
+        <ul class="nav__menu" id="loc-menu">
+          ${places.map((c) => link(`${base}locations/${c.slug}.html`, esc(c.name), c.slug)).join("")}
+        </ul>
+      </li>
+      ${link(`${base}index.html#faq`, "FAQ")}
+      ${link(`${base}careers.html`, 'Careers <span class="nav__badge">Hiring</span>', "careers")}
+    </ul>
   </nav>
-</div>`;
+  ${phoneMenu({ base, places, current })}
+</header>`;
 };
 
 export const footer = ({ base }) => `
 <section class="closing" aria-labelledby="closing-title">
   <div class="wrap closing__row">
     <div>
-      <h2 id="closing-title">Ready for cleaner air?</h2>
+      <h2 id="closing-title">Wouldn't you prefer cleaner air?</h2>
       <p>Book a free estimate. A technician looks at your system and gives you the price in person.</p>
     </div>
     <div class="closing__actions">
@@ -150,40 +179,37 @@ export const footer = ({ base }) => `
     </div>
   </div>
 </section>
-<footer class="site-footer">
-  <div class="wrap site-footer__grid">
-    <div>
-      ${wordmark(base)}
-      <p class="site-footer__tag">${esc(business.tagline)}</p>
-      <p class="brand-powered">Powered by <a href="https://airductsouthflorida.com/">Air Duct South Florida</a></p>
+<footer class="foot" data-foot>
+  <div class="foot__panel" data-foot-panel>
+    <div class="foot__brand">${wordmark(base)}</div>
+    <div class="foot__social">
+      <a href="${business.instagram}" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></a>
+      <a href="${business.facebook}" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3h-2.5A4.5 4.5 0 0 0 10 7.5V10H7v4h3v7h4v-7h3l1-4h-4V7.5a1 1 0 0 1 1-1h2z"/></svg></a>
     </div>
-    <div>
-      <h3>Contact</h3>
-      <ul>
-        <li><a href="tel:${business.phoneHref}">${business.phoneDisplay}</a></li>
-        <li><a href="mailto:${business.email}">${business.email}</a></li>
-        <li>${esc(business.hours)}</li>
-        <li><a href="${base}careers.html">Careers: join our team</a></li>
-        <li><a href="${base}videos.html">Watch our videos</a></li>
-        <li><a href="https://blog.dandrairductandhvac.com/">Read our blog</a></li>
-        <li><a href="https://www.facebook.com/airductsouthflorida" rel="noopener">Facebook</a> <span aria-hidden="true">·</span> <a href="https://www.instagram.com/airductsouthflorida" rel="noopener">Instagram</a></li>
-        ${business.reviewLink ? `<li><a href="${business.reviewLink}" rel="noopener">Leave us a Google review</a></li>` : ""}
-      </ul>
+    <div class="foot__item foot__visit">
+      <h2>${business.address.length ? "Visit" : "Service area"}</h2>
+      <p>${(business.address.length ? business.address : business.serviceArea).map(esc).join("<br>")}</p>
     </div>
-    <div>
-      <h3>Locations</h3>
-      <ul>${cities.map((c) => `<li><a href="${base}locations/${c.slug}.html">${esc(c.name)}</a></li>`).join("")}</ul>
+    <div class="foot__item foot__hours">
+      <h2>Hours</h2>
+      <dl>${business.hoursTable.map(([day, time]) => `<dt>${esc(day)}</dt><dd>${esc(time)}</dd>`).join("")}</dl>
     </div>
-    <div>
-      <h3>Services</h3>
-      <ul>${services.map((s) => `<li><a href="${base}services.html#${servicesGuide.details[s.title]?.id || ""}">${esc(s.title)}</a></li>`).join("")}</ul>
+    <div class="foot__item foot__contact">
+      <h2>Contact</h2>
+      <a href="tel:${business.phoneHref}">${business.phoneDisplay}</a>
+      <a href="mailto:${business.email}">${business.email}</a>
+    </div>
+    <div class="foot__reviews">
+      <div class="foot__stars" role="img" aria-label="5 out of 5 stars">${icon.star.repeat(5)}</div>
+      <div class="foot__quotes" data-foot-quotes>${reviews.map((r, i) => `<figure${i ? "" : ' class="is-on"'}><blockquote>&ldquo;${esc(r.text)}&rdquo;</blockquote><figcaption>${esc(r.name)} · Google review</figcaption></figure>`).join("")}</div>
+      <a class="foot__all" href="${business.googleProfile}" target="_blank" rel="noopener">Read all reviews on Google <span aria-hidden="true">&rarr;</span></a>
     </div>
   </div>
-  <div class="wrap site-footer__legal">
-    <p>&copy; <span data-year>2026</span> ${esc(business.name)}. Serving ${esc(business.counties)}.${business.license ? ` License #${esc(business.license)}.` : ""}</p>
+  <div class="foot__legal">
+    <p>&copy; <span data-year>2026</span> ${esc(business.name)}${business.license ? ` · License #${esc(business.license)}` : ""}</p>
+    <p>${esc(business.region)}${business.since ? ` · Since ${esc(business.since)}` : ""}</p>
   </div>
 </footer>
-<div class="mobile-cta"><a class="mobile-call" href="tel:${business.phoneHref}">${icon.phone} Call now</a><a class="mobile-text" href="sms:${business.phoneHref}">Text us</a></div>
 <script src="${base}js/config.js?v=${V}"></script>
 <script src="${base}js/main.js?v=${V}" defer></script>
 <script src="${base}js/chat.js?v=${V}" data-phone="${esc(business.phoneDisplay)}" data-tel="${business.phoneHref}" defer></script>
@@ -246,21 +272,6 @@ export const servicesSection = ({ base = "" } = {}) => {
 </section>`;
 };
 
-export const aboutSection = ({ base }) => `
-<section class="section" id="about" aria-labelledby="about-title">
-  <div class="wrap about">
-    <div class="about__copy">
-      <p class="eyebrow">Who we are</p>
-      <h2 id="about-title">${esc(about.title)}</h2>
-      ${about.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
-      <ul class="about__points">${about.points.map((p) => `<li>${icon.check}${esc(p)}</li>`).join("")}</ul>
-    </div>
-    <div class="about__grid">
-      ${about.photos.map((p) => `<img src="${base}${p.src}" alt="${esc(p.alt)}" loading="lazy">`).join("")}
-    </div>
-  </div>
-</section>`;
-
 const portrait = (base, p, cls = "") => `<div class="portrait ${cls}">
   ${
     p.photo
@@ -269,17 +280,19 @@ const portrait = (base, p, cls = "") => `<div class="portrait ${cls}">
   }
 </div>`;
 
-// Home page: short preview that links to the About page
-export const teamSection = ({ base }) => `
-<section class="section section--gray" id="team" aria-labelledby="team-title">
-  <div class="wrap team-preview">
-    <div class="team-preview__copy">
-      <p class="eyebrow">The team</p>
-      <h2 id="team-title">${esc(team.title)}</h2>
-      <p class="lede">${esc(team.intro)}</p>
-      <a class="btn btn--primary" href="${base}about.html">Meet the team</a>
+// Home page: who we are and the team together, with a link to the About page
+export const aboutSection = ({ base }) => `
+<section class="section" id="about" aria-labelledby="about-title">
+  <div class="wrap about">
+    <div class="about__copy">
+      <p class="eyebrow">Who we are</p>
+      <h2 id="about-title">${esc(about.title)}</h2>
+      ${about.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("")}
+      <h3>${esc(team.title)}</h3>
+      <p>${esc(team.intro)}</p>
+      <a class="btn btn--primary" href="${base}about.html">More about us</a>
     </div>
-    <ul class="owner-cards${team.people.length === 1 ? " owner-cards--solo" : ""}">
+    <ul id="team" class="owner-cards${team.people.length === 1 ? " owner-cards--solo" : ""}">
       ${team.people
         .map(
           (p) => `<li>
@@ -291,19 +304,12 @@ export const teamSection = ({ base }) => `
         )
         .join("")}
     </ul>
+    <ul class="about__points">${about.points.map((p) => `<li>${icon.check}${esc(p)}</li>`).join("")}</ul>
   </div>
 </section>`;
 
 export const aboutPageBody = ({ base }) => `
 ${pageHero({ base, eyebrow: "About us", crumb: "About Us", title: esc(aboutPage.heading), lede: esc(aboutPage.lede) })}
-<section class="glance" aria-label="D&amp;R at a glance">
-  <dl class="wrap glance__row">
-    <div><dt>Service area</dt><dd>${esc(business.counties)}</dd></div>
-    <div><dt>Estimates</dt><dd>Free, given in person</dd></div>
-    <div><dt>Hours</dt><dd>${esc(business.hours)}</dd></div>
-    <div><dt>${business.license ? "License" : "Contact"}</dt><dd>${business.license ? `#${esc(business.license)}` : `<a href="tel:${business.phoneHref}">${business.phoneDisplay}</a>`}</dd></div>
-  </dl>
-</section>
 <section class="section letter" aria-labelledby="letter-title">
   <div class="wrap letter__grid">
     <div class="letter__copy">
@@ -315,14 +321,13 @@ ${pageHero({ base, eyebrow: "About us", crumb: "About Us", title: esc(aboutPage.
 </section>
 <section class="section section--gray" aria-labelledby="story-title">
   <div class="wrap story">
-    <div class="story__copy">
+    <div class="story__head">
       <p class="eyebrow">Who we are</p>
       <h2 id="story-title">${esc(aboutPage.storyTitle)}</h2>
-      ${aboutPage.story.map((s, i) => `<p${i === 0 ? ' class="story__lead"' : ""}>${esc(s)}</p>`).join("")}
     </div>
-    <figure class="story__photo">
-      <img src="${base}images/tech-hose.jpg" alt="D&amp;R technician cleaning a duct with a HEPA vacuum hose" loading="lazy">
-    </figure>
+    <div class="story__copy">
+      ${aboutPage.story.map((s) => `<p>${esc(s)}</p>`).join("")}
+    </div>
   </div>
 </section>
 <section class="section section--gray" id="team" aria-labelledby="owners-title">
@@ -501,42 +506,27 @@ export const processSection = ({ base }) => `
 
 const googleG = `<svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>`;
 
-const reviewCard = (r, i, featured = false) => {
-  const needle = esc(r.headline).replace(/[.!]$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const text = esc(r.text).replace(new RegExp(needle, "i"), (m) => `<mark>${m}</mark>`);
-  return `<li class="review${featured ? " review--featured" : ""}">
+const reviewCard = (r) => `<li class="review">
+        ${r.stars ? `<span class="review__stars" role="img" aria-label="${r.stars} out of 5 stars">${icon.star.repeat(r.stars)}</span>` : ""}
         <p class="review__headline">&ldquo;${esc(r.headline)}&rdquo;</p>
-        <blockquote><p>${text}</p></blockquote>
-        <div class="review__who">
-          <span class="review__avatar review__avatar--${i % 4}" aria-hidden="true">${esc(r.name.charAt(0))}</span>
-          <span><strong>${esc(r.name)}</strong><small>${esc(r.context)}</small></span>
-          <span class="review__meta">${r.stars ? `<span class="review__stars" role="img" aria-label="${r.stars} out of 5 stars">${icon.star.repeat(r.stars)}</span>` : ""}<small>${googleG} Google</small></span>
-        </div>
+        <details><summary>Read full review${icon.chevron}</summary><blockquote>${esc(r.text)}</blockquote></details>
+        <p class="review__who"><strong>${esc(r.name)}</strong><small>${esc(r.context)}</small></p>
       </li>`;
-};
 
-export const reviewsSection = ({ base = "" } = {}) => `
+export const reviewsSection = () => `
 <section class="section section--warm" id="reviews" aria-labelledby="reviews-title">
   <div class="wrap">
-    <div class="section__head reviews__head">
+    <div class="reviews__head">
       <div>
         <p class="eyebrow">Reviews</p>
         <h2 id="reviews-title">Don't take our word for it</h2>
-        <p class="lede">These are our neighbors in South Florida, in their own words, straight from our Google page.</p>
       </div>
-      <p class="reviews__source">${googleG}<span><strong>5.0 <span class="reviews__stars" aria-hidden="true">${icon.star.repeat(5)}</span></strong>5-star rated on Google</span></p>
+      <p class="reviews__source">${googleG}<span><strong>5.0 <span class="review__stars" aria-hidden="true">${icon.star.repeat(5)}</span></strong>5-star rated on Google</span></p>
+      ${business.reviewLink ? `<a class="btn" href="${business.reviewLink}" target="_blank" rel="noopener">${googleG}Leave us a review</a>` : ""}
     </div>
     <ul class="reviews">
-      ${reviews.map((r, i) => reviewCard(r, i, i === 0)).join("")}
+      ${reviews.map(reviewCard).join("")}
     </ul>
-    <div class="reviews__thanks">
-      <div class="reviews__faces" aria-hidden="true"><img src="${base}team/daniel.jpg" alt="" style="object-position: 62% 40%"></div>
-      <p><strong>Thank you to everyone who took the time to write about us.</strong> Every review here is from a real customer who let us into their home. That means a lot to a small local company like ours. <span class="reviews__sign">&mdash; Daniel</span></p>
-    </div>
-    ${business.reviewLink ? `<div class="reviews__leave">
-      <p>Had us out to your home? We'd love to hear how it went.</p>
-      <a class="btn reviews__leave-btn" href="${business.reviewLink}" target="_blank" rel="noopener">${googleG}Leave us a review</a>
-    </div>` : ""}
   </div>
 </section>`;
 
@@ -558,7 +548,7 @@ export const areaSection = ({ base, exclude = null, extra = [] }) => `
     <div>
       <p class="eyebrow">Service area</p>
       <h2 id="area-title">${exclude ? "We also serve" : "Where we work"}</h2>
-      <p class="lede">We clean homes and businesses across ${esc(business.counties)}. Pick your city for local details and a free estimate.</p>
+      <p class="lede">We clean homes and businesses across ${esc(business.serviceArea.join(" "))}. Pick your city for local details and a free estimate.</p>
       <ul class="area__cities">
         ${[...cities, ...extra]
           .filter((c) => c.slug !== exclude)
@@ -578,26 +568,23 @@ export const areaSection = ({ base, exclude = null, extra = [] }) => `
   </div>
 </section>`;
 
-const trustStrip = () => `
-<section class="trust" aria-label="Why homeowners pick D&amp;R">
-  <ul class="wrap trust__row">
-    <li>${icon.tag}<span><strong>Free estimates</strong>Know the price first</span></li>
-    <li>${icon.check}<span><strong>Licensed HVAC pro</strong>On our team</span></li>
-    <li>${icon.camera}<span><strong>Before &amp; after photos</strong>See what you paid for</span></li>
-    <li>${icon.home}<span><strong>Owner-operated</strong>Talk to the owner</span></li>
-  </ul>
-</section>`;
-
 /* ---------- Homepage hero (css/hero.css, js/hero.js) ---------- */
-// The form used to be on the homepage: old links to /#quote are sent to its own page.
-export const homeHeroHead = ({ base }) => `<script>if(location.hash==="#quote")location.replace("${estimateUrl(base)}"+location.search)</script>
+// These sections used to be on the homepage: old links such as /#quote are sent to their own pages.
+const movedSections = Object.entries({ quote: "free-estimate.html", "how-air-moves": "how-your-ac-works.html", "every-service": "services.html#every-service" });
+export const homeHeroHead = ({ base }) => `<script>(${JSON.stringify([...movedSections, ...Object.values(servicesGuide.details).map((d) => [d.id, `services.html#${d.id}`])])}).forEach(function(m){if(location.hash==="#"+m[0]){var u=m[1].split("#");location.replace("${base}"+u[0]+location.search+(u[1]?"#"+u[1]:""))}})</script>
 <link rel="preload" as="image" href="${base}images/hero-technician.jpg?v=${V}">
-<link href="https://api.fontshare.com/v2/css?f[]=ranade@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${base}css/hero.css?v=${V}">
 `;
 
+/* Hero collage: [file in images/collage, height at 440 wide]. js/hero.js shuffles them on every visit,
+   keeping "work-" photos (crew and machines) spread evenly between the "dirty-" ones. */
+const heroCollage = [
+  [["dirty-supply-duct", 440], ["work-ceiling-grille", 440], ["dirty-supply-vent", 587], ["dirty-duct-debris", 587], ["work-machine", 587], ["dirty-duct-run", 587]],
+  [["dirty-air-handler", 440], ["work-ceiling-vent", 440], ["dirty-dryer-lint", 587], ["dirty-coil", 587], ["work-hepa-vacuum", 587], ["dirty-duct-line", 587]],
+  [["dirty-blower-wheel", 587], ["work-vacuum-hose", 440], ["dirty-dryer-line", 587], ["dirty-duct-buildup", 587], ["work-air-handler", 587], ["dirty-ceiling-vent", 587]],
+];
 export const homeHero = ({ base, lines, heading, body }) => `
-<section class="hx" data-hero-expand data-film-src="${base}images/daniel-intro.mp4">
+<section class="hx" data-hero-expand>
   <div class="hx-track">
     <div class="hx-wrap">
       <svg class="hx-note hx-note-a" data-note viewBox="0 0 176 118" aria-hidden="true">
@@ -636,25 +623,16 @@ export const homeHero = ({ base, lines, heading, body }) => `
             <span class="hx-rule" data-rule></span>
             <h2 data-reveal="1">${heading}</h2>
             <p data-reveal="1.5">${body}</p>
-            <div class="hx-actions" data-reveal="1.5"><a class="btn btn--primary" href="${estimateUrl(base)}">Free Estimate Form</a><a class="hx-more" href="${base}videos.html">Watch more videos</a></div>
+            <div class="hx-actions" data-reveal="1.5"><a class="btn btn--primary" href="${estimateUrl(base)}">Free Estimate Form</a><a class="hx-more" href="${base}videos.html">Watch our videos</a></div>
           </div>
-          <div class="hx-video" data-video-card>
-            <div class="hx-tag" data-tag><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m23 7-7 5 7 5zM14 5H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2"/></svg><span>Hear from Daniel (0:46)</span></div>
-            <div class="hx-video__box">
-              <video data-hero-video src="${base}images/daniel-intro.mp4" poster="${base}images/daniel-intro-poster.jpg" muted playsinline controls preload="none" width="360" height="640" aria-label="Video: Daniel explains how to get a free estimate"></video>
-              <button type="button" class="hx-play" data-play aria-label="Play Daniel's video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.600c0-.8.9-1.300 1.600-.9l11 7.400c.6.400.6 1.400 0 1.800l-11 7.400c-.7.400-1.600-.1-1.600-.9z"/></svg></button>
-            </div>
+          <div class="hx-collage" data-collage aria-hidden="true">
+            ${heroCollage.map((column) => `<div class="hx-col"><div class="hx-reel">${column.map(([name, height]) => `<img src="${base}images/collage/${name}.jpg" alt="" width="440" height="${height}" loading="lazy" decoding="async" draggable="false">`).join("")}</div></div>`).join("\n            ")}
           </div>
         </div>
       </div>
     </div>
   </div>
-  <dialog class="hx-film" data-film aria-label="Video from Daniel">
-    <button type="button" class="btn btn--sm" data-close>Close</button>
-    <div data-film-body></div>
-  </dialog>
 </section>
-${trustStrip()}
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="${base}js/hero.js?v=${V}" defer></script>`;
@@ -664,7 +642,7 @@ ${trustStrip()}
 const backArrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
 export const estimateHead = ({ base }) => `<link rel="stylesheet" href="${base}css/estimate.css?v=${V}">\n`;
 export const estimatePage = ({ base }) => `
-<main id="main" class="fn" data-fn data-phone="${business.phoneDisplay}" data-phone-href="${business.phoneHref}" data-business="${esc(business.name)}" data-rating="${esc(business.googleRating || "")}" data-cities="${esc(JSON.stringify(Object.fromEntries([...cities, ...extraCityPages].map((c) => [c.slug, c.name]))))}">
+<main id="main" class="fn" data-fn data-phone="${business.phoneDisplay}" data-phone-href="${business.phoneHref}" data-business="${esc(business.name)}" data-cities="${esc(JSON.stringify(Object.fromEntries([...cities, ...extraCityPages].map((c) => [c.slug, c.name]))))}">
   <h1 class="fn-title">Free estimate form</h1>
   <div class="fn-top">
     <button type="button" class="fn-icon" data-back aria-label="Previous question" disabled>${backArrow}</button>
@@ -677,8 +655,8 @@ export const estimatePage = ({ base }) => `
   <div class="fn-bar">
     <p class="fn-hint" role="alert"></p>
     <div class="fn-bar-in">
-      <button type="button" class="fn-btn line" data-back hidden>${backArrow} Back</button>
-      <button type="button" class="fn-btn" data-next>Continue</button>
+      <button type="button" class="btn btn--quiet" data-back hidden>${backArrow} Back</button>
+      <button type="button" class="btn btn--primary" data-next>Continue</button>
     </div>
   </div>
 </main>
@@ -709,7 +687,7 @@ export const hero = ({ base, heading, body, city = null, bg = null }) => `
     ${quoteForm({ base, city })}
   </div>
 </section>
-${trustStrip()}`;
+`;
 
 /* ---------- Videos page ---------- */
 const clips = [
@@ -749,7 +727,7 @@ export const hiringBand = ({ base }) => `
       </ul>
     </div>
     <div class="hiring__cta">
-      <a class="btn btn--white btn--lg" href="${base}careers.html#apply">Apply now</a>
+      <a class="btn btn--lg" href="${base}careers.html#apply">Apply now</a>
       <a class="hiring__link" href="${base}careers.html">See open roles</a>
     </div>
   </div>
@@ -866,9 +844,17 @@ export { esc, icon };
 /* ---------- Services page (services.html): written for beginners ---------- */
 /* The three guide sections (what you notice, how air moves, every service explained).
    Used on services.html and on the home page in place of the short services list. */
-export const servicesGuideSections = ({ base, firstId = "services", eyebrows = ["Step 1", "Step 2", "Step 3"] }) => {
+/* Stylesheet for the cards and the four boxes (css/services.css, js/services.js) */
+export const servicesHead = ({ base }) => `<link rel="stylesheet" href="${base}css/services.css?v=${V}">`;
+// Where the homepage boxes lead. The homepage shows only the cards and the four boxes.
+const ownPages = { cards: "services.html", path: "how-your-ac-works.html", list: "services.html#every-service" };
+const servicesParts = ({ base, firstId = "services", eyebrows = ["Step 1", "Step 2", "Step 3"], boxes = true, pages = false, H = "h2" }) => {
+  const to = Object.fromEntries(Object.entries(ownPages).map(([k, v]) => [k, base + v]));
+  const svcHref = (title) => `${pages ? to.cards : ""}#${svcId(title)}`;
   const g = servicesGuide;
   const [estimate, ...rest] = services;
+  const go = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+  const photos = rest.map((sv) => g.details[sv.title]?.photo).filter((f) => f && !f.includes("tech-") && !f.includes("mold")).slice(0, 4); // tech- photos show an old phone number
   const card = (sv) => {
     const d = g.details[sv.title] || {};
     return `<article class="svc-detail" id="${d.id}">
@@ -888,43 +874,68 @@ export const servicesGuideSections = ({ base, firstId = "services", eyebrows = [
       </div>
     </article>`;
   };
-  return `
-<section class="section" id="${firstId}" aria-labelledby="symptoms-title">
-  <div class="wrap">
-    <div class="section__head">
-      <p class="eyebrow">${eyebrows[0]}</p>
-      <h2 id="symptoms-title">What are you noticing at home?</h2>
-      <p class="lede">Pick the one that sounds like your home. Tap a service to read what it is.</p>
+  const cards = `
+<section class="sc" id="${firstId}" data-sc aria-labelledby="symptoms-title">
+  <div class="sc__pin"><div class="sc__sticky"><div class="sc__scene">
+    <div class="sc__view">
+      <div class="sc__head">
+        <div class="sc__title">
+          <p class="eyebrow">${eyebrows[0]}</p>
+          <h2 class="sc__h" id="symptoms-title">What are you noticing at home?</h2>
+          <p class="sc__hint">Pick the one that sounds like your home to see what usually fixes it.</p>
+        </div>
+        <div class="sc__nav"><button type="button" data-sc-step="-1" aria-label="Previous card">${go}</button><button type="button" data-sc-step="1" aria-label="Next card">${go}</button></div>
+      </div>
+      <div class="sc__stage"><ul class="sc__cards">
+        ${g.symptoms
+          .map(
+            (x) => `<li class="sc-card">
+          <div class="sc-face sc-front"><img src="${base}${x.photo}" alt="" draggable="false" loading="lazy"><div class="sc-text"><h3>${esc(x.sign)}</h3><p>${esc(x.why)}</p><button class="sc-turn" type="button"><i>${go}</i>See what fixes it</button></div></div>
+          <div class="sc-face sc-back"><p class="sc-card__again" aria-hidden="true">${esc(x.sign)}</p><p class="sc-card__fix">Usually fixed by:</p><div class="sc-card__links">${x.fix.map((f) => `<a href="${svcHref(f)}" draggable="false">${esc(f)}</a>`).join("")}</div><button class="sc-turn" type="button"><i>${go}</i>Turn back</button></div>
+        </li>`
+          )
+          .join("")}
+      </ul></div>
     </div>
-    <ul class="symptoms">
-      ${g.symptoms
-        .map(
-          (x) => `<li class="symptom">
-        <h3>${esc(x.sign)}</h3>
-        <p>${esc(x.why)}</p>
-        <p class="symptom__fix"><span>Usually fixed by:</span> ${x.fix.map((f) => `<a href="#${svcId(f)}">${esc(f)}</a>`).join("")}</p>
-      </li>`
-        )
-        .join("")}
-    </ul>
-  </div>
-</section>
-<section class="section section--gray" aria-labelledby="path-title">
-  <div class="wrap">
-    <div class="section__head">
-      <p class="eyebrow">${eyebrows[1]}</p>
-      <h2 id="path-title">How air moves through your home</h2>
-      <p class="lede">Your AC pulls air in, cools it and sends it back out to every room. Here is the path, in order.</p>
+    ${boxes ? `<a class="sc__tag" href="${to.cards}"><span class="sc-go">${go}</span>What are you noticing at home?</a>` : ""}
+  </div></div></div>
+  ${boxes ? `<nav class="sc__grid" aria-label="Services sections">
+    <div class="sc__slot" aria-hidden="true"></div>
+    <a class="sc-box sc-box--path" href="${to.path}"><ol class="sc-path">${g.path.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ol><span class="sc-box__label"><span class="sc-go">${go}</span>How air moves through your home</span></a>
+    <a class="sc-box sc-box--list" href="${to.list}">${photos.map((f) => `<img src="${base}${f}" alt="" loading="lazy">`).join("")}<span class="sc-box__label"><span class="sc-go">${go}</span>Every service, explained simply</span></a>
+    <a class="sc-box sc-box--free" href="${estimateUrl(base)}"><img src="${base}images/logo-full.webp" alt="D&amp;R Air Duct Cleaning, ${business.phoneDisplay}" width="900" height="597" loading="lazy"><span class="sc-box__label"><span class="sc-go">${go}</span>Get a free estimate</span></a>
+  </nav>` : ""}
+</section>`;
+  const path = `<section class="sc sc--path" id="how-air-moves" data-sc aria-labelledby="path-title">
+  <div class="sc__scene">
+    <div class="sc__view">
+      <div class="sc__head">
+        <div class="sc__title">
+          <p class="eyebrow">${eyebrows[1]}</p>
+          <${H} class="sc__h" id="path-title">How air moves through your home</${H}>
+          <p class="sc__hint">Your AC pulls air in, cools it and sends it back out to every room. Then it starts again. Here are the five stops, in order.</p>
+        </div>
+        <div class="sc__nav"><button type="button" data-sc-step="-1" aria-label="Previous step">${go}</button><button type="button" data-sc-step="1" aria-label="Next step">${go}</button></div>
+      </div>
+      <div class="sc__stage"><ol class="sc__cards">
+        ${g.path
+          .map(
+            (x, i) => `<li class="sc-card">
+          <div class="sc-face sc-front"><img src="${base}${x.photo}" alt="" draggable="false" loading="lazy"><div class="sc-text"><span class="sc-num"><b>${i + 1}</b> of ${g.path.length}</span><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p></div></div>
+        </li>`
+          )
+          .join("")}
+      </ol></div>
     </div>
-    <ol class="air-path">${g.path.map((p) => `<li><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></li>`).join("")}</ol>
-    <p class="air-path__note"><strong>Why this matters:</strong> dirt anywhere along this path gets carried into every room. That's why we clean the whole path, not just the vents you can see.</p>
   </div>
-</section>
-<section class="section" aria-labelledby="svc-title">
+  <p class="sc__note"><strong>Why this matters:</strong> dirt anywhere along this path gets carried into every room. That's why we clean the whole path, not just the vents you can see.</p>
+</section>`;
+  const list = `
+<section class="section svc-dark" id="every-service" aria-labelledby="svc-title">
   <div class="wrap">
     <div class="section__head">
       <p class="eyebrow">${eyebrows[2]}</p>
-      <h2 id="svc-title">Every service, explained simply</h2>
+      <h2 class="sc__h" id="svc-title">Every service, explained simply</h2>
       <p class="lede">Prices depend on your home and your system, so the technician gives you the price in person before any work starts. ${esc(g.hepa)}</p>
     </div>
     <div class="estimate-note" id="${svcId(estimate.title)}">
@@ -935,9 +946,16 @@ export const servicesGuideSections = ({ base, firstId = "services", eyebrows = [
     </div>
     <div class="svc-details">${rest.map(card).join("")}</div>
   </div>
-</section>
-`;
+</section>`;
+  const script = `<script src="${base}js/services.js?v=${V}" defer></script>`;
+  return { cards, path, list, script };
 };
+/* Services page: all three sections, one after another, without the four boxes */
+export const servicesGuideSections = (o) => { const x = servicesParts({ ...o, boxes: false }); return x.cards + x.path + x.list + x.script; };
+/* Homepage: the cards and the four boxes, which lead to the pages below */
+export const servicesHome = ({ base }) => { const x = servicesParts({ base, eyebrows: ["Services", "", ""], pages: true }); return x.cards + x.script; };
+/* "How your AC works" on a page of its own */
+export const servicesPath = ({ base }) => { const x = servicesParts({ base, eyebrows: ["", "How your AC works", ""], H: "h1" }); return x.path + x.script; };
 
 const svcId = (title) => servicesGuide.details[title]?.id || "";
 export const servicesPage = ({ base }) => {
@@ -946,11 +964,11 @@ export const servicesPage = ({ base }) => {
   return `
 ${pageHero({
   base,
-  eyebrow: "Our services",
+  eyebrow: "Services",
   crumb: "Services",
   title: esc(g.hero.title),
   lede: esc(g.hero.lede),
-  actions: `<div class="page-hero__actions"><a class="btn btn--primary" href="#symptoms">What are you noticing?</a><a class="btn btn--white" href="${estimateUrl(base)}">Get a free estimate</a></div>`,
+  actions: `<div class="page-hero__actions"><a class="btn btn--primary" href="#symptoms">What are you noticing?</a><a class="btn" href="${estimateUrl(base)}">Get a free estimate</a></div>`,
 })}
 ${servicesGuideSections({ base, firstId: "symptoms" })}
 <section class="section section--gray" aria-labelledby="est-title">

@@ -101,7 +101,7 @@ export const bookPage = () => `${head({
     </form>
 
     <div class="bk-foot">
-      <button type="button" class="bk-back" data-back hidden>← Back</button>
+      <button type="button" class="btn btn--quiet" data-back hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>Back</button>
       <p class="bk-trust"><span aria-hidden="true">★★★★★</span> ${esc(business.googleRating || "5.0")} on Google · Free estimate · Before &amp; after photos included</p>
     </div>
   </main>

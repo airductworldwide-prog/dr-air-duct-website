@@ -15,7 +15,7 @@ Open `src/data.mjs` in TextEdit or any text editor. Only change the text **insid
 | Phone number | `phoneDisplay` (how it's shown) and `phoneHref` (digits only, starting with +1) |
 | Email, hours, tagline | `email`, `hours`, `tagline` |
 | Services | the `services` list: each has a `title`, `body` and `photo` (leave `photo` empty to show an icon instead) |
-| About section | `about`: the `title`, `paragraphs`, checklist `points` and grid `photos` (the first photo is shown larger) |
+| About section | `about`: the `title`, `paragraphs` and checklist `points` |
 | Get to know us (Daniel & Eli) | `team`: each person's `name`, `role`, `bio` paragraphs and `photo`. Put photos in the `team` folder and set `photo: "team/daniel.jpg"`. Portrait photos look best. |
 | FAQ questions | the `faqs` list: each has a `q` (question) and `a` (answer) |
 | City pages | the `cities` list: `intro`, `neighborhoods`, and one local `faq` each |
@@ -78,6 +78,9 @@ If you edit the Apps Script later, publish the change with **Deploy → Manage d
 
 `node build.mjs` generates `index.html`, `our-work.html` and `locations/*.html` from `src/data.mjs` and `src/templates.mjs`. Don't edit the generated HTML directly, because the next build overwrites it. Styles are in `css/styles.css`, and the form logic is in `js/main.js`.
 
+## Pages behind the homepage boxes
+"What are you noticing at home?" opens `/services`, "How air moves" opens `/how-your-ac-works`, "Every service" opens step 3 of `/services`, and the last box opens `/free-estimate`. The title Google shows for `/how-your-ac-works` is in `sectionPages` in `build.mjs`; the words are in `src/data.mjs`.
+
 ## Careers page (careers.html)
 
 - The roles, the intro and the "What matters to us" list are in `careers` in `src/data.mjs`. Edit them, then double-click **Rebuild website.command**.
@@ -89,5 +92,5 @@ If you edit the Apps Script later, publish the change with **Deploy → Manage d
 - The page heading, intro and "Our story" paragraphs are in `aboutPage` in `src/data.mjs`.
 - Daniel's and Eli's bios, roles, facts and photos come from `team` (the same data as the home page preview).
 - To add Eli's photo: put it in the `team` folder as `eli.jpg` and set `photo: "team/eli.jpg"` for Eli. Use `photoFocus` (for example `"50% 30%"`) to choose which part of a photo stays in view.
-- Add your license number in `business.license` and it appears on the About page and in the footer.
+- Add your license number in `business.license` and it appears in the footer.
 - The "What you can expect from us" list uses the `whyUs` list.

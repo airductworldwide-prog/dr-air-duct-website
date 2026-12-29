@@ -187,7 +187,7 @@
 
   /* ---------- Side sheet ---------- */
   const showSheet = (title, html) => {
-    sheet.innerHTML = `<div class="sheet__top"><h2 id="sheet-title">${title}</h2><button type="button" id="close">Close</button></div><div class="sheet__body">${html}</div>`;
+    sheet.innerHTML = `<div class="sheet__top"><h2 id="sheet-title">${title}</h2><button class="btn" type="button" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Close</button></div><div class="sheet__body">${html}</div>`;
     document.getElementById("close").onclick = () => sheet.close();
     if (!sheet.open) sheet.showModal();
   };

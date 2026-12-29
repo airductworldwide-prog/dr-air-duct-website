@@ -8,7 +8,7 @@
   const $$ = (s, r = root) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { phone, phoneHref, business, rating } = root.dataset;
+  const { phone, phoneHref, business } = root.dataset;
   const cities = JSON.parse(root.dataset.cities); // { "miami": "Miami", … }
 
   /* ---------- icons: 64 x 64 line drawings ---------- */
@@ -33,7 +33,7 @@
     ac1: ic(unit(12, 11, 1)),
     ac2: ic(unit(3, 19, .68) + unit(34, 19, .68)),
     ac3: ic(unit(19.500, 5, .6) + unit(5, 34, .6) + unit(34, 34, .6)),
-    acMore: ic(unit(6, 7, .92) + '<circle cx="48" cy="46" r="13" fill="var(--red)"/>' + ask(48, 46, 12)),
+    acMore: ic(unit(6, 7, .92) + '<circle cx="48" cy="46" r="13" fill="var(--orange)"/>' + ask(48, 46, 12)),
     v1: ic(vent(14, 16, 36, 32, 4)),
     v2: ic(vent(5, 20, 25, 24, 3) + vent(34, 20, 25, 24, 3)),
     v4: ic([[8, 9], [35, 9], [8, 34], [35, 34]].map(([x, y]) => vent(x, y, 21, 20, 2)).join("")),
@@ -41,7 +41,7 @@
     v9: ic([6, 25, 44].flatMap((y) => [6, 25, 44].map((x) => vent(x, y, 14, 14, 1))).join("")),
     asap: ic('<path d="M36 5 13 36h16l-3 23 24-33H33z"/>'),
     week: ic('<rect x="8" y="13" width="48" height="43" rx="5"/><path d="M8 26h48M20 7v11M44 7v11M22 41l7 7 13-14"/>'),
-    weeks: ic('<rect x="6" y="13" width="42" height="40" rx="5"/><path d="M6 25h42M17 7v11M37 7v11M15 34h5M15 43h5M27 34h4"/><circle cx="46" cy="46" r="13" fill="var(--red)"/><path d="M46 38v8l5 4"/>'),
+    weeks: ic('<rect x="6" y="13" width="42" height="40" rx="5"/><path d="M6 25h42M17 7v11M37 7v11M15 34h5M15 43h5M27 34h4"/><circle cx="46" cy="46" r="13" fill="var(--orange)"/><path d="M46 38v8l5 4"/>'),
     quote: ic('<path d="M14 7h25l12 12v38H14zM39 7v12h12M23 31h19M23 40h19M23 49h10"/>'),
   };
 
@@ -103,7 +103,6 @@
 
   /* ---------- screens ---------- */
   const stage = $(".fn-stage"), bar = $(".fn-bar"), hint = $(".fn-hint"), next = $("[data-next]"), backs = $$("[data-back]"), count = $(".fn-count");
-  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>';
   $(".fn-prog").innerHTML = STEPS.map(() => "<i></i>").join("");
   let idx = 0, cur = null, sending = false;
 
@@ -139,7 +138,7 @@
     return `<div class="fn-in fn-done"><div class="fn-check" aria-hidden="true"></div><h2 id="fn-q-done" tabindex="-1">Request sent</h2>
       <p class="fn-help">Thanks! We'll reach out shortly to schedule your free estimate.</p>
       <dl class="fn-sum">${rows.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-      <div class="fn-btns"><a class="fn-btn line" href="tel:${phoneHref}">Call ${esc(phone)}</a><a class="fn-btn" href="${esc($("[data-close]").getAttribute("href"))}">Back to the site</a></div></div>`;
+      <div class="fn-btns"><a class="btn btn--quiet" href="tel:${phoneHref}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call ${esc(phone)}</a><a class="btn btn--primary" href="${esc($("[data-close]").getAttribute("href"))}">Back to the site</a></div></div>`;
   };
 
   const updateBar = () => {
@@ -148,7 +147,7 @@
     if (!st) return;
     hint.textContent = "";
     next.classList.toggle("off", sending || !valid(st));
-    next.innerHTML = sending ? "Sending…" : (idx === LAST ? "Request my free estimate" : "Continue") + ARROW;
+    next.textContent = sending ? "Sending…" : idx === LAST ? "Request my free estimate" : "Continue";
   };
 
   const show = (to, dir = to < idx ? -1 : 1) => {
@@ -157,8 +156,7 @@
     cur = document.createElement("section");
     cur.className = `fn-step${st?.kind === "cards" ? " fit" : ""}`;
     cur.setAttribute("aria-labelledby", `fn-q-${st ? st.id : "done"}`);
-    cur.innerHTML = !st ? doneScreen() : `<div class="fn-in"><h2 id="fn-q-${st.id}" tabindex="-1">${st.q}</h2>${st.help ? `<p class="fn-help">${st.help}</p>` : ""}${st.note ? `<p class="fn-pick">${st.note}</p>` : ""}${body(st)}
-      ${rating ? `<p class="fn-proof"><span aria-hidden="true">★★★★★</span> <b>${esc(rating)}</b> from Google reviews</p>` : ""}</div>`;
+    cur.innerHTML = !st ? doneScreen() : `<div class="fn-in"><h2 id="fn-q-${st.id}" tabindex="-1">${st.q}</h2>${st.help ? `<p class="fn-help">${st.help}</p>` : ""}${st.note ? `<p class="fn-pick">${st.note}</p>` : ""}${body(st)}</div>`;
     if (st) wire(cur, st);
     if (old && !calm) cur.classList.add(dir > 0 ? "from-right" : "from-left");
     stage.append(cur);

@@ -28,11 +28,11 @@
       <form class="chat__form">
         <label class="chat__sr" for="chat-input">Your question</label>
         <input id="chat-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="Type your question">
-        <button type="submit">Send</button>
+        <button type="submit" class="btn">Send</button>
       </form>
       <p class="chat__foot">Want a person? <a href="tel:${tel}">Call</a> or <a href="sms:${tel}">text ${phone}</a></p>
     </section>
-    <button type="button" class="chat__open" aria-expanded="false" aria-controls="chat-panel">
+    <button type="button" class="btn chat__open" aria-expanded="false" aria-controls="chat-panel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span>Ask a question</span>
     </button>`;
   document.body.append(root);

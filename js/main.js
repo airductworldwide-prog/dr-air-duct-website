@@ -1,118 +1,72 @@
 (() => {
   "use strict";
 
-  /* ---------- Full-screen menu ---------- */
-  const menuBtn = document.querySelector("[data-sm-toggle]");
-  if (menuBtn) {
-    const head = document.querySelector("[data-sm-header]");
-    const overlay = document.querySelector("[data-sm-overlay]");
-    const panel = overlay.querySelector("[data-sm-panel]");
-    const citiesBtn = overlay.querySelector("[data-sm-cities-open]");
-    const backBtn = overlay.querySelector("[data-sm-cities-close]");
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const reveals = []; // { units: letters, delay: ms }
-    let playing = [], open = false, timers = [];
+  /* ---------- Menu on computers: the list of cities under Locations ---------- */
+  const nav = document.getElementById("site-nav");
+  if (nav) {
+    const drop = nav.querySelector(".nav__drop-btn");
+    const isOpen = () => drop.getAttribute("aria-expanded") === "true";
+    const setDrop = (open) => drop.setAttribute("aria-expanded", String(open));
+    drop.addEventListener("click", () => setDrop(!isOpen()));
+    document.addEventListener("click", (e) => { if (!e.target.closest(".nav__drop") || e.target.closest(".nav__menu a")) setDrop(false); });
+    nav.addEventListener("focusout", (e) => { if (e.relatedTarget && !e.relatedTarget.closest(".nav__drop")) setDrop(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { setDrop(false); drop.focus(); } });
+  }
 
-    const span = (cls, text = "") => Object.assign(document.createElement("span"), { className: cls, textContent: text });
-
-    // Menu / Close: two stacked copies of each letter, which roll on hover
-    menuBtn.querySelectorAll("[data-sm-text]").forEach((el) => {
-      const letters = [...el.textContent].map((c, i) => {
-        const cell = span("sm-tchar");
-        cell.style.setProperty("--i", i);
-        cell.append(span("sm-ttop", c), span("sm-tbot", c));
-        return cell;
-      });
-      el.replaceChildren(...letters);
+  /* ---------- Menu on phones and tablets: a card that opens under the header ---------- */
+  const dd = document.querySelector("[data-dd]");
+  if (dd) {
+    const trigger = dd.querySelector("[data-dd-trigger]"), panel = dd.querySelector("[data-dd-panel]"), cities = dd.querySelector("[data-dd-cities]");
+    // labels are doubled so the second copy can roll in on hover
+    dd.querySelectorAll("[data-dd-roll]").forEach((el) => {
+      const label = document.createElement("span");
+      label.textContent = el.textContent;
+      const copy = label.cloneNode(true);
+      copy.setAttribute("aria-hidden", "true");
+      const roll = document.createElement("span");
+      roll.className = "dd-roll";
+      roll.append(label, copy);
+      el.className = "dd-window";
+      el.replaceChildren(roll);
     });
+    const setOpen = (open) => {
+      dd.toggleAttribute("data-open", open);
+      trigger.setAttribute("aria-expanded", String(open));
+      trigger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      panel.inert = !open;
+      if (!open) { dd.scrollTop = 0; cities.setAttribute("aria-expanded", "false"); }
+    };
+    trigger.addEventListener("click", () => setOpen(!dd.hasAttribute("data-open")));
+    cities.addEventListener("click", () => cities.setAttribute("aria-expanded", String(cities.getAttribute("aria-expanded") !== "true")));
+    dd.querySelector("[data-dd-backdrop]").addEventListener("click", () => setOpen(false));
+    dd.querySelectorAll("[data-dd-link]").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && dd.hasAttribute("data-open")) { setOpen(false); trigger.focus(); } });
+    window.matchMedia("(min-width: 1024px)").addEventListener("change", () => setOpen(false));
+  }
 
-    // Big links: a mask round every letter, plus the copy that rolls in on hover
-    const links = [...overlay.querySelectorAll("[data-sm-link]")];
-    links.forEach((link, row) => {
-      const label = link.textContent.trim(), delay = 450 + row * 80;
-      const roll = span("sm-roll"), clone = span("sm-clone"), mark = span("sm-mark"), units = [];
-      [...label].forEach((c, i) => {
-        const mask = span("sm-mask"), unit = span("sm-unit", c), copy = span("", c);
-        mask.style.setProperty("--i", i);
-        copy.style.setProperty("--i", i);
-        mask.append(unit); roll.append(mask); clone.append(copy); units.push(unit);
-      });
-      roll.append(clone);
-      if (link.hasAttribute("aria-current")) mark.append(document.createElement("i"));
-      else if (link === citiesBtn) mark.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></svg>';
-      link.setAttribute("aria-label", label);
-      roll.setAttribute("aria-hidden", "true");
-      mark.setAttribute("aria-hidden", "true");
-      link.replaceChildren(roll, mark);
-      const item = link.closest(".sm-item");
-      item.style.setProperty("--i", row);
-      item.style.setProperty("--last", links.length - 1);
-      item.style.setProperty("--sm-delay", `${delay}ms`);
-      reveals.push({ units, delay });
-    });
-    overlay.querySelectorAll("[data-sm-sub]").forEach((el, i) => reveals.push({ units: [el], delay: 700 + i * 60 }));
-
-    const clear = () => { playing.forEach((a) => a.cancel()); playing = []; };
+  /* ---------- Footer: the panel rises into place, and the Google reviews take turns ---------- */
+  const foot = document.querySelector("[data-foot]");
+  if (foot && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const panel = foot.querySelector("[data-foot-panel]");
+    let frame = 0;
     const rise = () => {
-      clear();
-      if (calm.matches) return;
-      reveals.forEach(({ units, delay }) => units.forEach((u, i) => playing.push(u.animate(
-        [{ transform: "translateY(108%)" }, { transform: "none" }],
-        // endDelay pads every letter to the end of its word, so playing backwards keeps the order
-        { duration: 950, delay: delay + i * 20, endDelay: (units.length - 1 - i) * 20, easing: "cubic-bezier(.165, 1, .32, 1)", fill: "both" },
-      ))));
+      frame = 0;
+      const r = foot.getBoundingClientRect(), h = panel.offsetHeight;
+      // 0 when the footer's top enters the screen, 1 when all of it is showing (a tall footer: once it fills the screen)
+      const p = Math.min(1, Math.max(0, (window.innerHeight - r.top) / Math.max(1, Math.min(r.height, window.innerHeight))));
+      const rest = (1 - p) ** 3;
+      panel.style.transform = rest ? `translate3d(0, ${(h * 0.35 * rest).toFixed(1)}px, 0) scale(${(1 - 0.04 * rest).toFixed(4)})` : "";
     };
-    const sink = () => playing.forEach((a) => { if (!a.currentTime) a.pause(); else { a.playbackRate = -2.1; a.play(); } });
+    const queue = () => { frame ||= requestAnimationFrame(rise); };
+    rise();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
 
-    const showCities = (on, focus) => {
-      panel.classList.toggle("is-cities", on);
-      citiesBtn.setAttribute("aria-expanded", String(on));
-      if (focus) (on ? backBtn : citiesBtn).focus({ preventScroll: true });
-    };
-
-    const setOpen = (next, byKeyboard) => {
-      if (next === open) return;
-      open = next;
-      timers.forEach(clearTimeout);
-      timers = [];
-      menuBtn.setAttribute("aria-expanded", String(open));
-      menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      overlay.classList.toggle("is-open", open);
-      document.documentElement.style.overflow = open ? "hidden" : "";
-      if (open) {
-        showCities(false);
-        head.classList.add("is-nav-open");
-        panel.classList.remove("is-closing");
-        panel.classList.add("is-open", "is-in");
-        rise();
-        (byKeyboard ? links[0] : overlay).focus({ preventScroll: true });
-      } else {
-        // letters drop first, then the panel lifts away
-        if (overlay.contains(document.activeElement)) menuBtn.focus({ preventScroll: true });
-        panel.classList.remove("is-in");
-        sink();
-        const wait = calm.matches ? 0 : 650;
-        timers.push(setTimeout(() => { panel.classList.remove("is-open"); panel.classList.add("is-closing"); }, wait));
-        timers.push(setTimeout(() => head.classList.remove("is-nav-open"), wait && wait + 300));
-        timers.push(setTimeout(() => { panel.classList.remove("is-closing"); showCities(false); clear(); }, wait && wait + 900));
-      }
-    };
-
-    menuBtn.addEventListener("click", (e) => setOpen(!open, e.detail === 0));
-    citiesBtn.addEventListener("click", () => showCities(true, true));
-    backBtn.addEventListener("click", () => showCities(false, true));
-    document.addEventListener("click", (e) => { if (open && e.target.closest(".site-header a, .sm-overlay a")) setOpen(false); });
-    document.addEventListener("keydown", (e) => {
-      if (!open) return;
-      if (e.key === "Escape") { panel.classList.contains("is-cities") ? showCities(false, true) : setOpen(false); return; }
-      if (e.key !== "Tab") return;
-      const stops = [...head.querySelectorAll("a, button"), ...overlay.querySelectorAll("a, button")]
-        .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
-      const at = stops.indexOf(document.activeElement), last = stops.length - 1;
-      const to = at < 0 ? (e.shiftKey ? last : stops.indexOf(links[0])) : at + (e.shiftKey ? -1 : 1);
-      e.preventDefault();
-      stops[to < 0 ? last : to > last ? 0 : to].focus();
-    });
+    const quotes = [...foot.querySelectorAll("[data-foot-quotes] figure")];
+    let at = Math.floor(Math.random() * quotes.length);
+    const showQuote = () => quotes.forEach((q, i) => q.classList.toggle("is-on", i === at));
+    showQuote();
+    if (quotes.length > 1) setInterval(() => { at = (at + 1) % quotes.length; showQuote(); }, 6000);
   }
 
   document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
@@ -204,7 +158,7 @@ document.addEventListener("play", (e) => {
   }
 
   // 1) Headlines: wrap each word so it can slide up from behind a mask.
-  const HEADINGS = ".hero h1, .page-hero h1, .section__head h2, .about__copy h2, .team-preview__copy h2, .story__copy h2, .area h2, .faq h2, .hiring h2, .closing h2, .clips__cta p";
+  const HEADINGS = ".hero h1, .page-hero h1, .section__head h2, .reviews__head h2, .about__copy h2, .story__head h2, .area h2, .faq h2, .hiring h2, .closing h2, .clips__cta p";
   document.querySelectorAll(HEADINGS).forEach((h) => {
     h.setAttribute("aria-label", h.textContent.replace(/\s+/g, " ").trim());
     let i = 0;
@@ -236,11 +190,11 @@ document.addEventListener("play", (e) => {
   // 2) Content that fades up. Items in the same group get a small stagger.
   const RISE = [
     ".eyebrow", ".lede", ".hero__tag", ".hero__body", ".hero__steps-title", ".hero__steps li", "#quote",
-    ".trust li", ".estimate-note", ".svc-list li", ".about__copy > p", ".about__points li", ".about__grid img",
+    ".estimate-note", ".svc-list li", ".about__copy > p", ".about__points li",
     ".owner-cards li", ".hiring__text > *", ".hiring__cta",
-    ".reviews__source", ".review", ".reviews__thanks", ".reviews__leave", ".area__cities li", ".area__more",
-    ".faq__list details", ".closing__row > *", ".site-footer__grid > div",
-    ".glance__row > div", ".story__copy > p", ".founder", ".commitments li", ".role", ".roles__points li", ".apply",
+    ".reviews__source", ".area__cities li", ".area__more",
+    ".faq__list details", ".closing__row > *",
+    ".story__copy > p", ".founder", ".commitments li", ".role", ".roles__points li", ".apply",
     ".clip", ".work-video", ".work-photo", ".ba", ".crumbs",
   ].join(",");
   const rise = [...document.querySelectorAll(RISE)].filter((el) => !el.closest("[data-rise]") && !el.hasAttribute("data-words"));
@@ -297,7 +251,7 @@ document.addEventListener("play", (e) => {
   }
 
   // 3) Big media grows from 94% to full size as it moves up the screen.
-  const GROW = ".about__grid, .story__photo, .area__map, .hiring__box, .review--featured, .page-hero + section .video-grid";
+  const GROW = ".area__map, .hiring__box, .page-hero + section .video-grid";
   const grow = [...document.querySelectorAll(GROW)];
   grow.forEach((el) => el.setAttribute("data-grow", ""));
   let ticking = false;

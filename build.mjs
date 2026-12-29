@@ -5,8 +5,8 @@ import { business, cities, extraCityPages, estimateInfo, cityPhotos } from "./sr
 import { blogPosts } from "./src/blog-posts.mjs";
 import { bookPage } from "./src/book.mjs";
 import { videosPageBody,
-  head, header, footer, hero, homeHero, homeHeroHead, estimatePage, estimateHead, estimateUrl, servicesSection, processSection, servicesPage, servicesGuideSections,
-  reviewsSection, faqSection, areaSection, workPage, workTeaser, aboutSection, whyUsSection, teamSection, hiringBand, careersPage, aboutPageBody, esc,
+  head, header, footer, hero, homeHero, homeHeroHead, estimatePage, estimateHead, estimateUrl, servicesSection, processSection, servicesPage, servicesHead, servicesHome, servicesPath,
+  reviewsSection, faqSection, areaSection, workPage, workTeaser, aboutSection, whyUsSection, hiringBand, careersPage, aboutPageBody, esc,
 } from "./src/templates.mjs";
 
 /* ---------- Read the /work folder ----------
@@ -55,22 +55,20 @@ const home = () => {
       base,
       title: `Air Duct Cleaning in South Florida | ${business.name}`,
       description: `Air duct, AC coil and dryer vent cleaning across ${business.counties}. Get a free estimate from ${business.name}.`,
-      extra: homeHeroHead({ base }),
+      extra: homeHeroHead({ base }) + servicesHead({ base }),
     }),
     header({ base }),
     `<main id="main">`,
     homeHero({
       base,
       lines: ["Cleaner air,", "fresher home"],
-      heading: "Cleaner air for South&nbsp;Florida homes",
-      body: `${business.name} cleans the ducts, coils and vents your AC pushes air through every day, so less dust blows back into your rooms. Book a free estimate, and you'll get the price in person before any work starts.`,
+      heading: "Cleaner and Fresher South&nbsp;Florida Air",
+      body: "In South Florida, the AC runs almost all year, so the same air keeps moving through your ducts. Dust, pet hair and dander build up inside, and our humidity helps musty smells settle in. Then every time the AC turns on, some of that can blow back into your rooms. We clean it all out.",
     }),
-    servicesGuideSections({ base, firstId: "services", eyebrows: ["Our services", "How your AC works", "What we do"] }),
+    servicesHome({ base }),
     aboutSection({ base }),
-    teamSection({ base }),
     hiringBand({ base }),
-    reviewsSection({ base }),
-    areaSection({ base, extra: extraCityPages }),
+    reviewsSection(),
     faqSection(),
     `</main>`,
     footer({ base }),
@@ -102,7 +100,7 @@ const aboutLanding = () => {
       description: `Meet the owners of ${business.name}, a local air duct cleaning company serving ${business.counties}.`,
     }),
     header({ base, current: "about" }),
-    `<main id="main">`,
+    `<main id="main" class="about-page">`,
     aboutPageBody({ base }),
     `</main>`,
     footer({ base }),
@@ -189,7 +187,7 @@ const cityPage = (city) => {
     localSection({ base, city, title: `Serving all of ${esc(city.name)}`, lede: `We work in homes, condos and businesses throughout ${esc(city.name)} and the rest of ${esc(city.county)}, including:` }),
     servicesSection({ base }),
     workTeaser({ base, work }),
-    reviewsSection({ base }),
+    reviewsSection(),
     faqSection([city.faq]),
     areaSection({ base, exclude: city.slug }),
     `</main>`,
@@ -209,11 +207,11 @@ const extraCityPage = (city) => {
     localSection({ base, city, title: esc(city.localTitle), lede: esc(city.localLede) }),
     `<style>
       .est-steps { list-style: none; margin: 1.75rem 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; counter-reset: est; }
-      .est-steps li { counter-increment: est; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 1.35rem 1.25rem 1.25rem; }
-      .est-steps li::before { content: counter(est); display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--red); color: var(--white); font-weight: 800; margin-bottom: 0.75rem; }
-      .est-steps h3 { font-size: 1.125rem; margin: 0 0 0.35rem; }
+      .est-steps li { counter-increment: est; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.35rem 1.25rem 1.25rem; }
+      .est-steps li::before { content: counter(est); display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--orange); color: var(--navy); font-weight: 800; margin-bottom: 0.75rem; }
+      .est-steps h3 { margin: 0 0 0.35rem; }
       .est-steps p { margin: 0; color: var(--muted, #555); }
-      @media (max-width: 760px) { .est-steps { grid-template-columns: 1fr; } }
+      @media (max-width: 900px) { .est-steps { grid-template-columns: 1fr; } }
     </style>
     <section class="section section--gray" aria-labelledby="estimate-title">
       <div class="wrap">
@@ -228,13 +226,25 @@ const extraCityPage = (city) => {
     </section>`,
     servicesSection({ base }),
     workTeaser({ base, work }),
-    reviewsSection({ base }),
+    reviewsSection(),
     faqSection([city.faq]),
     areaSection({ base, exclude: city.slug, extra: extraCityPages }),
     `</main>`,
     footer({ base }),
   ].join("\n");
 };
+
+/* Homepage sections with a page of their own. The key is the address: /how-your-ac-works */
+const sectionPages = {
+  "how-your-ac-works": { nav: "services", title: "How Your AC Works", description: "How air moves through your home, in five simple steps: return vent, air handler, blower, coil, and ducts and vents.", body: servicesPath({ base: "" }) },
+};
+for (const [slug, pg] of Object.entries(sectionPages))
+  writeFileSync(`${slug}.html`, [
+    head({ base: "", title: `${pg.title} | ${business.name}`, description: pg.description, extra: servicesHead({ base: "" }) }),
+    header({ base: "", current: pg.nav }),
+    `<main id="main">`, pg.body, `</main>`,
+    footer({ base: "" }),
+  ].join("\n"));
 
 writeFileSync("index.html", home());
 writeFileSync("our-work.html", workLanding());
@@ -246,7 +256,7 @@ writeFileSync("videos.html", videosLanding());
 writeFileSync(
   "services.html",
   [
-    head({ base: "", title: `Services: What Each One Fixes | ${business.name}`, description: `Not sure what your home needs? See common signs, how air moves through your AC, and what each ${business.name} service does, in plain words. Free estimates.` }),
+    head({ base: "", title: `Services: What Each One Fixes | ${business.name}`, description: `Not sure what your home needs? See common signs, how air moves through your AC, and what each ${business.name} service does, in plain words. Free estimates.`, extra: servicesHead({ base: "" }) }),
     header({ base: "", current: "services" }),
     `<main id="main">`,
     servicesPage({ base: "" }),
@@ -293,7 +303,7 @@ const blogCta = () => `
   <p>A D&amp;R technician checks your system, explains what they find and gives you the price before any work starts.</p>
   <div class="post-cta__actions">
     <a class="btn btn--primary" href="${estimateUrl(SITE)}">Request a free estimate</a>
-    <a class="btn btn--outline" href="tel:${business.phoneHref}">Call ${esc(business.phoneDisplay)}</a>
+    <a class="btn" href="tel:${business.phoneHref}">Call ${esc(business.phoneDisplay)}</a>
   </div>
 </aside>`;
 const blogIndex = () => [
@@ -376,6 +386,7 @@ const mainPages = [
   ["our-work.html", "our-work"],
   ["videos.html", "videos"],
   ["careers.html", "careers"],
+  ...Object.keys(sectionPages).map((slug) => [`${slug}.html`, slug]),
   ...[...cities, ...extraCityPages].map((c) => [`locations/${c.slug}.html`, `locations/${c.slug}`]),
 ];
 for (const [file, path] of mainPages) {
@@ -406,7 +417,7 @@ console.log(
 const OUT = "site-to-upload";
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
-for (const f of ["index.html", "about.html", "our-work.html", "careers.html", "videos.html", "services.html", "free-estimate.html", "book.html", "partners.html"]) cpSync(f, `${OUT}/${f}`);
+for (const f of ["index.html", "about.html", "our-work.html", "careers.html", "videos.html", "services.html", "free-estimate.html", "book.html", "partners.html", ...Object.keys(sectionPages).map((slug) => `${slug}.html`)]) cpSync(f, `${OUT}/${f}`);
 for (const d of ["locations", "blog", "css", "js", "images", "work"]) cpSync(d, `${OUT}/${d}`, { recursive: true, filter: (p) => !p.endsWith(".DS_Store") });
 mkdirSync(`${OUT}/team`);
 for (const f of readdirSync("team")) if (!f.includes("original") && !f.startsWith(".")) cpSync(`team/${f}`, `${OUT}/team/${f}`);

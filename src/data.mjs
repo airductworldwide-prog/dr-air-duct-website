@@ -8,7 +8,14 @@ export const business = {
   email: "airductworldwide@gmail.com",
   region: "South Florida",
   counties: "Broward, Palm Beach & Miami-Dade",
-  hours: "Sun–Fri, open 24 hours · Closed Saturday",
+  serviceArea: ["Broward County,", "Palm Beach", "& Miami-Dade"], // wherever the site says "Service area" (one line each in the footer)
+  hours: "Sun–Thu 9 AM–7 PM · Fri 9 AM–4 PM · Sat closed",
+  // Footer. Leave address or since empty to hide them (the service area shows instead of an address).
+  hoursTable: [["Sunday – Thursday", "9 AM – 7 PM"], ["Friday", "9 AM – 4 PM"], ["Saturday", "Closed"]],
+  address: [], // e.g. ["123 Main Street", "Hollywood, FL 33020"]
+  since: "",   // e.g. "2025"
+  instagram: "https://www.instagram.com/airductsouthflorida",
+  facebook: "https://www.facebook.com/airductsouthflorida",
   // Optional: your license number. Leave "" to hide it. It shows in the footer and on the About page.
   license: "",
   reviewLink: "https://g.page/r/CQANl7YQEXhTEBM/review", // opens the "write a review" box on Google
@@ -97,14 +104,6 @@ export const about = {
     "Homes, condos and businesses",
     "Before-and-after photos on every job, so you see what you paid for",
     "Free estimates for everyone, so you know the price before you commit",
-  ],
-  // Photos in the grid next to the text. The first one is shown larger.
-  photos: [
-    { src: "images/tech-vent.jpg", alt: "D&R technician working on a ceiling vent" },
-    { src: "work/HEPA-vacuum-hooked-to-the-system.jpg", alt: "HEPA vacuum connected to a home duct system" },
-    { src: "work/supply-duct-before.jpg", alt: "Dust caked inside a supply duct" },
-    { src: "work/cleaning-the-air-handler-closet.jpg", alt: "Equipment set up at an air handler closet" },
-    { src: "work/blower-wheel-before.jpg", alt: "Buildup on an AC blower wheel" },
   ],
 };
 
@@ -547,21 +546,21 @@ export const servicesGuide = {
     lede: "You don't need to know any AC words. Find what you're noticing below, and we'll show you which service usually fixes it. If you're still not sure, the free estimate is how we find out.",
   },
   symptoms: [
-    { sign: "Dust comes back right after you clean", why: "Your AC moves the air in your home through the ducts many times a day. If the ducts are dusty, that dust gets blown back into your rooms.", fix: ["Air duct cleaning", "Vent deep cleaning"] },
-    { sign: "A musty or stale smell when the AC turns on", why: "The part of the AC that cools the air is always wet. In Florida humidity, dust and moisture there can hold smells.", fix: ["Coil cleaning", "Sanitizing, deodorizing & mold"] },
-    { sign: "Dark dust or spots on or around a vent", why: "It can be dust buildup, or something that needs a closer look. The technician checks it and tells you what it is.", fix: ["Vent deep cleaning", "Sanitizing, deodorizing & mold"] },
-    { sign: "Some rooms get weak air", why: "Buildup on the AC's fan or inside the ducts can slow the air down. If cleaning won't fix it, the technician will tell you.", fix: ["Blower cleaning", "Air duct cleaning"] },
-    { sign: "Clothes need more than one cycle to dry", why: "Lint can pack the pipe that carries hot air from your dryer outside. The dryer works harder, and packed lint is a fire risk.", fix: ["Dryer vent cleaning"] },
-    { sign: "You just moved in, renovated or have pets", why: "Construction dust, pet hair and the last owner's dust all end up inside the ducts and the AC unit.", fix: ["Air duct cleaning", "HVAC system cleaning"] },
-    { sign: "The AC runs a lot but the house doesn't feel as cool", why: "A dirty coil makes your AC work harder to cool the air. It can also be a repair issue, and the technician will tell you which.", fix: ["Coil cleaning", "HVAC system cleaning"] },
-    { sign: "None of these. I just want it checked.", why: "That's fine. Many people call because it's been years, or they've never had it done. We'll look and tell you honestly.", fix: ["Free estimate"] },
+    { sign: "Dust comes back right after you clean", photo: "images/collage/dirty-supply-duct.jpg", why: "Your AC moves the air in your home through the ducts many times a day. If the ducts are dusty, that dust gets blown back into your rooms.", fix: ["Air duct cleaning", "Vent deep cleaning"] },
+    { sign: "A musty or stale smell when the AC turns on", photo: "images/collage/dirty-air-handler.jpg", why: "The part of the AC that cools the air is always wet. In Florida humidity, dust and moisture there can hold smells.", fix: ["Coil cleaning", "Sanitizing, deodorizing & mold"] },
+    { sign: "Dark dust or spots on or around a vent", photo: "images/collage/dirty-ceiling-vent.jpg", why: "It can be dust buildup, or something that needs a closer look. The technician checks it and tells you what it is.", fix: ["Vent deep cleaning", "Sanitizing, deodorizing & mold"] },
+    { sign: "Some rooms get weak air", photo: "images/collage/dirty-blower-wheel.jpg", why: "Buildup on the AC's fan or inside the ducts can slow the air down. If cleaning won't fix it, the technician will tell you.", fix: ["Blower cleaning", "Air duct cleaning"] },
+    { sign: "Clothes need more than one cycle to dry", photo: "images/collage/dirty-dryer-lint.jpg", why: "Lint can pack the pipe that carries hot air from your dryer outside. The dryer works harder, and packed lint is a fire risk.", fix: ["Dryer vent cleaning"] },
+    { sign: "You just moved in, renovated or have pets", photo: "images/collage/dirty-duct-debris.jpg", why: "Construction dust, pet hair and the last owner's dust all end up inside the ducts and the AC unit.", fix: ["Air duct cleaning", "HVAC system cleaning"] },
+    { sign: "The AC runs a lot but the house doesn't feel as cool", photo: "images/cards/uv-light.jpg", why: "A dirty coil makes your AC work harder to cool the air. It can also be a repair issue, and the technician will tell you which.", fix: ["Coil cleaning", "HVAC system cleaning"] },
+    { sign: "None of these. I just want it checked.", photo: "images/collage/work-ceiling-vent.jpg", why: "That's fine. Many people call because it's been years, or they've never had it done. We'll look and tell you honestly.", fix: ["Free estimate"] },
   ],
   path: [
-    { name: "Return vent", text: "The big vent that pulls air in from your home. The air filter is usually here." },
-    { name: "Air handler", text: "The AC unit inside your home, usually in a closet, the garage or the attic." },
-    { name: "Blower", text: "The fan inside the air handler that pushes the air through the house." },
-    { name: "Coil", text: "The cold metal part that cools the air. It's always wet, so dust sticks to it." },
-    { name: "Ducts and vents", text: "The tubes and vent covers that carry the cool air to every room." },
+    { name: "Return vent", photo: "images/collage/work-ceiling-grille.jpg", text: "The big vent that pulls air in from your home. The air filter is usually here." },
+    { name: "Air handler", photo: "images/collage/work-air-handler.jpg", text: "The AC unit inside your home, usually in a closet, the garage or the attic." },
+    { name: "Blower", photo: "images/collage/dirty-blower-wheel.jpg", text: "The fan inside the air handler that pushes the air through the house." },
+    { name: "Coil", photo: "images/collage/dirty-air-handler.jpg", text: "The cold metal part that cools the air. It's always wet, so dust sticks to it." },
+    { name: "Ducts and vents", photo: "images/collage/dirty-supply-vent.jpg", text: "The tubes and vent covers that carry the cool air to every room." },
   ],
   details: {
     "Free estimate": { id: "free-estimate", plain: "A technician comes to your home, looks at your system and tells you what it needs, for free.", signs: ["You're not sure what's wrong", "It's been years, or never", "You want a price before deciding"] },

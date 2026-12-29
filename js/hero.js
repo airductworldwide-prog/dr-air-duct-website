@@ -7,22 +7,23 @@
   if (!root) return;
   const q = (s) => root.querySelector(s);
 
-  /* Daniel's video sits beside the message. On phones it's too small for controls,
-     so the play button opens it in a pop-up instead. */
-  const video = q("[data-hero-video]"), small = window.matchMedia("(max-width: 743px)");
-  const fitVideo = () => { video.controls = !small.matches; if (small.matches) video.pause(); };
-  small.addEventListener("change", fitVideo);
-  fitVideo();
-  const film = q("[data-film]"), filmBody = q("[data-film-body]");
-  q("[data-play]").addEventListener("click", () => {
-    const v = document.createElement("video");
-    Object.assign(v, { src: root.dataset.filmSrc, poster: root.dataset.filmSrc.replace(".mp4", "-poster.jpg"), controls: true, autoplay: true, playsInline: true });
-    filmBody.replaceChildren(v);
-    film.showModal();
+  /* Photo collage: three columns drifting on endless loops, outer two up and the middle one down.
+     Shuffled on every visit; each column gets its share of crew photos. The list is then doubled,
+     so moving by exactly one copy hides the seam. Speeds are in css/hero.css. */
+  const reels = [...root.querySelectorAll(".hx-reel")];
+  const shuffle = (list) => {
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    return list;
+  };
+  const photos = shuffle([...root.querySelectorAll(".hx-reel img")]), isWork = (img) => img.src.includes("/work-");
+  const work = photos.filter(isWork), dirty = photos.filter((img) => !isWork(img));
+  reels.forEach((reel, c) => {
+    const mine = (list) => list.filter((_, i) => i % reels.length === c), w = mine(work), d = mine(dirty);
+    const order = [];
+    while (d.length || w.length) order.push(...d.splice(0, 1), ...w.splice(0, 1), ...d.splice(0, 1));
+    for (let i = 0; i < c; i++) order.push(order.shift()); // so crew photos don't line up across the columns
+    reel.replaceChildren(...order, ...order.map((img) => img.cloneNode()));
   });
-  q("[data-close]").addEventListener("click", () => film.close());
-  film.addEventListener("click", (e) => { if (e.target === film) film.close(); });
-  film.addEventListener("close", () => filmBody.replaceChildren());
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced || !window.gsap || !window.ScrollTrigger) { root.classList.add("hx--static"); return; }
@@ -34,7 +35,7 @@
   const frame = q("[data-frame]"), title = q("[data-title]"), media = q("[data-media]");
   const lineA = q("[data-line-a]"), lineB = q("[data-line-b]"), lines = [lineA, lineB];
   const content = q("[data-content]");
-  const cta = q(".hx-actions .btn"), card = q("[data-video-card]"), rule = q("[data-rule]");
+  const cta = q(".hx-actions .btn"), card = q("[data-collage]"), rule = q("[data-rule]");
 
   gsap.set(root.querySelectorAll("[data-note]"), { autoAlpha: 0 }); // until they draw themselves
 
@@ -58,12 +59,8 @@
     root.querySelectorAll("[data-reveal]").forEach((el, i) => reveal.fromTo(el,
       { yPercent: 5, autoAlpha: 0, filter: `blur(${el.dataset.reveal}px)` },
       { yPercent: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1, ease: "power4.inOut" }, 0.2 * i));
-    let played = false;
     const show = (on) => {
       cta.classList.toggle("btn-in", on); // the button pops in with the message
-      /* plays once, muted, the first time it appears; the visitor controls it after that */
-      if (!on) video.pause();
-      else if (!played && !small.matches) { played = true; video.play().catch(() => {}); }
       gsap.to(content, { autoAlpha: on ? 1 : 0, duration: 0.33, ease: "power2.inOut", overwrite: "auto" });
       if (on) reveal.timeScale(1).play(); else reveal.timeScale(1.33).reverse();
     };
@@ -86,7 +83,13 @@
   }
 
   function start() {
-    if (window.scrollY > 4 || location.hash) { setupScroll(); return; }
+    if (window.scrollY > 4 || location.hash) {
+      setupScroll();
+      // the setup above can stop the browser's own glide to a section (index.html#faq), so go there directly
+      const to = location.hash && document.getElementById(location.hash.slice(1));
+      if (to) requestAnimationFrame(() => to.scrollIntoView({ behavior: "instant" }));
+      return;
+    }
     /* hold scrolling for the two-second opening */
     const block = (e) => e.preventDefault();
     const opts = { passive: false };

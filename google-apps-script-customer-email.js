@@ -77,7 +77,7 @@ function customerEmail_(p) {
     ["You get your price", "The estimate is free, and you'll have the price in person before any work starts."],
   ];
   const phone = "(718) 825-9915";
-  const hours = "Sun–Fri, open 24 hours · Closed Saturday";
+  const hours = "Sun–Thu 9 AM–7 PM · Fri 9 AM–4 PM · Sat closed";
   const site = "https://airductsouthflorida.com";
   const intro = "Thank you for contacting D&R Air Duct Cleaning. We received your request for a free estimate, and we'll be in touch shortly.";
   const wrong = "Need to change something or add a detail? Just reply to this email.";
