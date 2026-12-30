@@ -62,7 +62,8 @@
 .hx-col:nth-child(3) .hx-reel { animation-duration: 37.2s; }
 .hx-reel img { display: block; width: 100%; height: auto; margin-bottom: 6px; } /* margin, not gap: both copies must be the same height */
 @keyframes hx-reel { to { transform: translateY(-50%); } }
-@media (prefers-reduced-motion: reduce) { .hx-reel { animation: none; } }
+/* the owner wants the collage moving for everyone; this undoes the "reduce motion" rule in styles.css */
+@media (prefers-reduced-motion: reduce) { .hx-reel { animation-duration: 30s !important; } }
 
 @media (max-width: 1290px) {
   .hx-note-a { left: 15vw; bottom: 46vh; }
@@ -100,7 +101,7 @@
 @media (max-width: 743px) and (max-height: 640px) { .hx .hx-left p { display: none; } .hx h2 { margin-bottom: 12px; } .hx-collage { --rest: 300px; } } /* no room for the paragraph */
 @media (max-height: 620px) { .hx-note, .hx .hx-left p { display: none; } }
 
-/* No animation (reduced motion, or the animation library didn't load): headline, then the message over the full photo */
+/* No animation (the animation library didn't load): headline, then the message over the full photo */
 .hx--static { height: auto; background: var(--hx-surface); }
 .hx--static .hx-track, .hx--static .hx-info { position: relative; height: auto; }
 .hx--static .hx-track { z-index: 0; }

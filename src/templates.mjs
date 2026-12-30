@@ -633,8 +633,8 @@ export const homeHero = ({ base, lines, heading, body }) => `
     </div>
   </div>
 </section>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="${base}js/vendor/gsap.min.js" defer></script>
+<script src="${base}js/vendor/ScrollTrigger.min.js" defer></script>
 <script src="${base}js/hero.js?v=${V}" defer></script>`;
 
 /* ---------- Free estimate page (free-estimate.html): full-screen form ----------
@@ -900,7 +900,7 @@ const servicesParts = ({ base, firstId = "services", eyebrows = ["Step 1", "Step
     ${boxes ? `<a class="sc__tag" href="${to.cards}"><span class="sc-go">${go}</span>What are you noticing at home?</a>` : ""}
   </div></div></div>
   ${boxes ? `<nav class="sc__grid" aria-label="Services sections">
-    <div class="sc__slot" aria-hidden="true"></div>
+    <div class="sc__slot"></div>
     <a class="sc-box sc-box--path" href="${to.path}"><ol class="sc-path">${g.path.map((x) => `<li>${esc(x.name)}</li>`).join("")}</ol><span class="sc-box__label"><span class="sc-go">${go}</span>How air moves through your home</span></a>
     <a class="sc-box sc-box--list" href="${to.list}">${photos.map((f) => `<img src="${base}${f}" alt="" loading="lazy">`).join("")}<span class="sc-box__label"><span class="sc-go">${go}</span>Every service, explained simply</span></a>
     <a class="sc-box sc-box--free" href="${estimateUrl(base)}"><img src="${base}images/logo-full.webp" alt="D&amp;R Air Duct Cleaning, ${business.phoneDisplay}" width="900" height="597" loading="lazy"><span class="sc-box__label"><span class="sc-go">${go}</span>Get a free estimate</span></a>

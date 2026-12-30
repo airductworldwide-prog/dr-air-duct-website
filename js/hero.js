@@ -1,6 +1,8 @@
-/* Homepage hero animation. Needs GSAP + ScrollTrigger (loaded just before this file).
+/* Homepage hero animation. Needs GSAP + ScrollTrigger (3.13.0, in js/vendor, loaded just before this file).
    Opening: the headline fades in and the photo grows between its two lines.
-   Scrolling: the photo grows to the full window, the lines part, then the message appears. */
+   Scrolling: the photo grows to the full window, the lines part, then the message appears.
+   With "reduce motion" on, the scrolling part still runs (the owner asked for it: it only moves with the finger),
+   and the collage still drifts, but there is no opening, no notes drawing themselves. */
 (() => {
   "use strict";
   const root = document.querySelector("[data-hero-expand]");
@@ -26,7 +28,7 @@
   });
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced || !window.gsap || !window.ScrollTrigger) { root.classList.add("hx--static"); return; }
+  if (!window.gsap || !window.ScrollTrigger) { root.classList.add("hx--static"); return; }
 
   const gsap = window.gsap, ScrollTrigger = window.ScrollTrigger;
   gsap.registerPlugin(ScrollTrigger);
@@ -40,7 +42,29 @@
   gsap.set(root.querySelectorAll("[data-note]"), { autoAlpha: 0 }); // until they draw themselves
 
   function setupScroll() {
-    gsap.to(frame, { width: "100%", height: "100%", ease: "power3.inOut",
+    /* Smooth scrolling throws off ScrollTrigger's measurements whenever the page isn't at the top
+       (a refresh or a resize partway down), so it's only on while a link glides to a section. */
+    const page = document.documentElement;
+    page.style.scrollBehavior = "auto";
+    let glide = 0;
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest?.('a[href*="#"]')) return;
+      page.style.scrollBehavior = "";
+      clearTimeout(glide);
+      glide = setTimeout(() => { page.style.scrollBehavior = "auto"; }, 1500);
+    });
+    buildScroll();
+  }
+  function buildScroll() {
+    /* exact start and end sizes: letting GSAP work them out can start the photo at full height */
+    const small = (side) => () => {
+      const now = frame.style[side];
+      frame.style[side] = "";
+      const size = parseFloat(getComputedStyle(frame)[side]);
+      frame.style[side] = now;
+      return size;
+    };
+    gsap.fromTo(frame, { width: small("width"), height: small("height") }, { width: () => frame.parentElement.clientWidth, height: () => frame.parentElement.clientHeight, ease: "power3.inOut",
       scrollTrigger: { trigger: root, start: "top top", end: "center+=20% center", scrub: true, invalidateOnRefresh: true } });
 
     const hide = (on) => gsap.to(lines, { opacity: on ? 0 : 1, filter: on ? "blur(2px)" : "blur(0px)", duration: 0.5, ease: "power2.inOut", overwrite: "auto" });
@@ -67,6 +91,8 @@
     };
     ScrollTrigger.create({ trigger: root, start: "center+=5% center", end: "center+=5% center", onEnter: () => show(true), onLeaveBack: () => show(false) });
 
+    if (reduced) { gsap.set(root.querySelectorAll("[data-note]"), { autoAlpha: 1 }); ScrollTrigger.refresh(); return; }
+
     /* the notes draw themselves each time they come into view */
     root.querySelectorAll("[data-note]").forEach((note, i) => {
       const strokes = note.querySelectorAll("[data-draw]"), words = note.querySelectorAll("[data-write] text");
@@ -84,7 +110,7 @@
   }
 
   function start() {
-    if (window.scrollY > 4 || location.hash) {
+    if (reduced || window.scrollY > 4 || location.hash) {
       setupScroll();
       // the setup above can stop the browser's own glide to a section (index.html#faq), so go there directly
       const to = location.hash && document.getElementById(location.hash.slice(1));
