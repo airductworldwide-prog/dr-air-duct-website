@@ -899,7 +899,7 @@ const servicesParts = ({ base, firstId = "services", eyebrows = ["Step 1", "Step
           .map(
             (x) => `<li class="sc-card">
           <div class="sc-face sc-front"><img src="${base}${x.photo}" alt="" draggable="false" loading="lazy"><div class="sc-text"><h3>${esc(x.sign)}</h3><p>${esc(x.why)}</p><button class="sc-turn" type="button"><i>${go}</i>See what fixes it</button></div></div>
-          <div class="sc-face sc-back"><p class="sc-card__again" aria-hidden="true">${esc(x.sign)}</p><p class="sc-card__fix">Usually fixed by:</p><div class="sc-card__links">${x.fix.map((f) => `<a href="${svcHref(f)}" draggable="false">${esc(f)}</a>`).join("")}</div><button class="sc-turn" type="button"><i>${go}</i>Turn back</button></div>
+          <div class="sc-face sc-back"><p class="sc-card__again" aria-hidden="true">${esc(x.sign)}</p><p class="sc-card__fix">Usually fixed by:</p><div class="sc-card__links">${x.fix.map((f) => `<a href="${f === "Free estimate" ? estimateUrl(base) : svcHref(f)}" draggable="false">${esc(f)}</a>`).join("")}</div><button class="sc-turn" type="button"><i>${go}</i>Turn back</button></div>
         </li>`
           )
           .join("")}

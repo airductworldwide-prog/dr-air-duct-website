@@ -21,7 +21,7 @@ export const business = {
   reviewLink: "https://g.page/r/CQANl7YQEXhTEBM/review", // opens the "write a review" box on Google
   // Google rating shown above the estimate form. Update when the rating changes.
   googleRating: "5.0",
-  googleProfile: "https://www.google.com/maps/search/?api=1&query=Air+Duct+South+Florida+Hollywood+FL",
+  googleProfile: "https://www.google.com/maps?cid=6014576065833798912", // opens our own Google profile (a name search also lists competitors)
 };
 
 // Services. Prices are never shown on the site: our technician prices every job in person.

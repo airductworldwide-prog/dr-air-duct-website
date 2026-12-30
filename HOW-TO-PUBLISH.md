@@ -1,6 +1,6 @@
 # How to put the D&R website online
 
-**The site is live at https://dr-airduct-cleaning.netlify.app**
+**The site is live at https://airductsouthflorida.com**
 
 To publish changes: edit the site, then double-click **Publish website.command**. It rebuilds the site and uploads it. (The first time on a new computer it may ask you to log in to Netlify.)
 
