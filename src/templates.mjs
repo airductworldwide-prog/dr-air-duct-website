@@ -44,13 +44,21 @@ const gaTag = () => {
   const id = (analytics.measurementId || "").trim();
   if (!/^G-[A-Z0-9]+$/.test(id)) return "";
   const aw = /^AW-\d+$/.test(analytics.googleAdsId || "") ? analytics.googleAdsId : "";
-  // Google Ads itself is loaded by the Google tag (added there as a destination, in Tag Manager GTM-N5QK2WGJ),
-  // so there is no gtag("config","AW-...") here: adding it back would count every page visit twice.
+  // Google Ads only recognizes its tag when the Ads ID (AW-...) is the one that loads it,
+  // so it goes first and Analytics is added with a second "config" line. Keep this order.
   const ads = aw
     ? `window.DR_ADS={lead:"${analytics.adsLeadLabel ? `${aw}/${analytics.adsLeadLabel}` : ""}",call:"${analytics.adsCallLabel ? `${aw}/${analytics.adsCallLabel}` : ""}"};`
     : "";
-  return `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}if(!window.__drGa){window.__drGa=1;gtag("js",new Date());gtag("config","${id}");${ads}}</script>
+  return `<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=${aw || id}"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+if(!window.__drGa){window.__drGa=1;
+gtag('js', new Date());
+${aw ? `gtag('config', '${aw}');\n` : ""}gtag('config', '${id}');
+${ads}}
+</script>
 `;
 };
 
