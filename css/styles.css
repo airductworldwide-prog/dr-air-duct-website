@@ -57,7 +57,7 @@ svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-widt
 .skip:focus { left: 1rem; top: 1rem; }
 
 /* ---------- Buttons ----------
-   One design everywhere: a rounded rectangle with an arrow in a square. On hover the square stretches to fill
+   One design everywhere: a rounded rectangle with an arrow in a square. On hover (or a press, on phones) the square stretches to fill
    the button and the label changes color; js/main.js makes it lean toward the mouse and pop in.
    --b: button color, --t: label color, --c: circle color, --h: label and arrow color on the circle.
    A button that starts with its own icon (phone, Google) shows that icon instead of the arrow. */
@@ -79,6 +79,10 @@ svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-widt
   .btn:not([aria-busy="true"]):hover { color: var(--h); }
   .btn:not([aria-busy="true"]):hover::before { width: calc(100% - .3rem); }
 }
+/* touch screens have no hover: js/main.js adds .is-lit while a button is pressed, and once when it scrolls into view */
+.btn.is-lit:not([aria-busy="true"]) { color: var(--h); }
+.btn.is-lit:not([aria-busy="true"])::before { width: calc(100% - .3rem); }
+.btn.is-pressed, .btn.is-pressed::before { transition-duration: .28s; }
 .btn--quiet { --b: var(--white); --t: var(--charcoal); --c: var(--orange); --h: var(--navy); box-shadow: 0 0 0 1px var(--charcoal); }
 .btn--wide { flex: 1; }
 .btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }

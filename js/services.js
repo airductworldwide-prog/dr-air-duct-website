@@ -1,20 +1,34 @@
-/* Services cards: drift in a 3D row, flip when tapped, and on computers shrink into the first of four boxes on scroll.
+/* Services cards: drift in a 3D row, flip when tapped, and shrink into the first of four boxes on scroll.
+   With "reduce motion" on, the row only moves when it is swiped and sits still above the four boxes.
    Styles: css/services.css. Cards and words: servicesGuide in src/data.mjs. */
 (() => {
   "use strict";
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // plain grid of cards
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelectorAll("[data-sc]").forEach(start);
 
   function start(root) {
   const q = (s) => root.querySelector(s);
+  if (calm && !q(".sc__slot")) return; // no boxes under it: a plain grid of cards
   const scene = q(".sc__scene"), view = q(".sc__view"), head = q(".sc__head"), stage = q(".sc__cards"), grid = q(".sc__grid"), slot = q(".sc__slot"), tag = q(".sc__tag");
-  const small = window.matchMedia("(max-width: 1023px), (max-height: 560px)");
+  const small = window.matchMedia("(max-height: 560px) and (orientation: landscape)"), phone = window.matchMedia("(max-width: 680px)");
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
   const smooth = (t) => t * t * (3 - 2 * t), smoother = (t) => t * t * t * (t * (6 * t - 15) + 10);
   const cubicIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const hash = (x) => { const v = Math.sin(x * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 
+  /* the tallest the window gets: on phones it stays the same while the browser's toolbar slides in and out */
+  const ruler = document.createElement("div");
+  ruler.style.cssText = "position:absolute;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
+  root.append(ruler);
+  const fullHeight = () => ruler.offsetHeight || innerHeight;
+
   root.classList.add("is-live");
+  if (calm) { root.classList.add("is-calm"); tag.className = "sc-box sc-box--cards"; slot.replaceWith(tag);
+    const list = document.createElement("span"); // a few of the cards' titles, standing in for the shrunken row
+    list.className = "sc-mini"; list.setAttribute("aria-hidden", "true");
+    [...stage.querySelectorAll("h3")].slice(0, 3).forEach((h) => { const b = document.createElement("b"); b.textContent = h.textContent; list.append(b); });
+    tag.prepend(list);
+  }
   const cards = [...stage.children].map((el, i) => {
     [-1.5, 0, 1.5].forEach((z) => { const e = document.createElement("span"); e.className = "sc-edge"; e.style.transform = `translateZ(${z}px)`; el.prepend(e); });
     const c = { el, front: el.querySelector(".sc-front"), back: el.querySelector(".sc-back"), logical: i, x: 0, flip: 0, from: 0, to: 0, start: 0, dur: 1,
@@ -28,13 +42,13 @@
   /* ---------- sizes ---------- */
   let vw = 0, vh = 0, D = 1, target = null, rowY = 0, cw = 0, ch = 0, unit = 1, flow = false, lastP = -1, p = 0;
   const layout = () => {
-    flow = small.matches || !slot; // no boxes under it: the row stays an ordinary block
-    const boxed = flow && !!slot; // phones and tablets: the row starts as the first of the four boxes and opens its own page
+    flow = calm || small.matches || !slot; // no boxes under it: the row stays an ordinary block
+    const boxed = flow && !!slot && !calm; // short sideways screens: the row starts as the first of the four boxes and opens its own page
     root.classList.toggle("is-morph", !flow);
     root.classList.toggle("is-boxed", boxed);
     stage.inert = boxed; head.inert = false;
     vw = root.clientWidth;
-    D = Math.max(1, 0.56 * innerHeight);
+    D = Math.max(1, 0.56 * fullHeight());
     const set = (k, v) => root.style.setProperty(k, v);
     if (flow) {
       const tall = vw < 700;
@@ -44,15 +58,18 @@
       set("--cw", cw + "px"); set("--ch", ch + "px");
       vh = Math.max(560, ch + 90); target = null;
     } else {
-      root.classList.remove("is-tall");
-      vh = innerHeight;
+      const tall = phone.matches;
+      root.classList.toggle("is-tall", tall);
+      vh = fullHeight();
       set("--sc-vw", vw + "px"); set("--sc-vh", vh + "px"); set("--sc-scrub", D + "px"); set("--sc-aspect", `${vw} / ${vh}`);
       const top = 100, bottom = head.offsetTop;
       ch = Math.round(clamp(Math.min(0.46 * vh, bottom - top - 40), 200, 400)); cw = Math.round(ch * 1.586);
+      if (tall) { cw = Math.min(vw - 56, 380); ch = Math.round(clamp(bottom - top - 24, 230, 345)); set("--cf", clamp(ch / 21, 12, 16) + "px"); }
       rowY = (top + bottom) / 2 - vh / 2;
       set("--cw", cw + "px"); set("--ch", ch + "px");
       const s = slot.getBoundingClientRect(), r = root.getBoundingClientRect();
-      target = { x: s.left - r.left, y: s.top - r.top - D, w: s.width, h: s.height };
+      target = { x: s.left - r.left, y: s.top - r.top - D, w: s.width, h: s.height, s: Math.max(s.width / vw, s.height / vh), dy: 0 };
+      if (tall) { target.s = (s.width * 0.8) / cw; target.dy = s.height * -0.17 - rowY * target.s; } // a whole card, above the label
     }
     unit = vh / (24 * Math.tan((17 * Math.PI) / 180));
     stage.style.perspective = 12 * unit + "px";
@@ -73,7 +90,7 @@
     const e = smoother(p), w = mix(vw, target.w, e), h = mix(vh, target.h, e);
     scene.style.transform = `translate3d(${target.x * e}px, ${target.y * e}px, 0)`;
     scene.style.width = w + "px"; scene.style.height = h + "px"; scene.style.borderRadius = 14 * e + "px";
-    view.style.transform = `translate(-50%, -50%) scale(${Math.max(w / vw, h / vh)})`;
+    view.style.transform = `translate(-50%, calc(-50% + ${target.dy * e}px)) scale(${phone.matches ? mix(1, target.s, e) : Math.max(w / vw, h / vh)})`;
     grid.style.opacity = e;
     grid.style.pointerEvents = e > 0.5 ? "" : "none";
     const f = smooth(clamp(p / 0.22));
@@ -98,7 +115,7 @@
     if (Math.abs(st.vel) > 0.08) { st.offset += st.vel * dt; st.vel *= Math.exp(-3.4 * dt); return; }
     if (st.dragging) return;
     const rest = st.hover || now < st.holdUntil || flippedNear() || stage.contains(document.activeElement);
-    st.drift += ((rest ? 0 : 0.14) - st.drift) * (1 - Math.exp(-dt / 0.42));
+    st.drift += ((rest || calm ? 0 : 0.14) - st.drift) * (1 - Math.exp(-dt / 0.42));
     st.offset += st.drift * dt;
   };
   const render = (now) => {
@@ -115,7 +132,7 @@
       const depth = (Math.cos(orbit) - edge) / (1 - edge), turn = clamp(a / 1.9, -1, 1), tilt = clamp(a / 1.8, -1, 1);
       const yaw = orbit * 0.32 + Math.sign(turn) * smooth(Math.abs(turn)) * 0.38 + 0.12 * a + c.flip;
       const roll = Math.sign(tilt) * smooth(Math.abs(tilt)) * 0.14 + c.roll * (1 - 0.6 * near);
-      const pitch = c.bias * (1 - near * 0.7) + Math.sin(st.time * 0.42 + c.phase) * 0.03;
+      const pitch = c.bias * (1 - near * 0.7) + (calm ? 0 : Math.sin(st.time * 0.42 + c.phase) * 0.03);
       const y = rowY * near0 + 1.05 * (1 - depth) * unit, z = (-4.2 + 6.4 * depth) * unit;
       c.el.style.transform = `translate3d(${a * spread}px, ${y}px, ${z}px) scale3d(${near0}, ${near0}, ${near0}) rotateX(${-pitch}rad) rotateY(${yaw}rad) rotateZ(${-roll}rad)`;
     });
@@ -127,9 +144,9 @@
   new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) wake(); }, { rootMargin: "100px" }).observe(scene);
   document.addEventListener("visibilitychange", () => { st.last = 0; wake(); });
   addEventListener("scroll", apply, { passive: true });
-  small.addEventListener("change", layout);
-  new ResizeObserver(() => { if (Math.abs(root.clientWidth - vw) > 1 || (!flow && Math.abs(innerHeight - vh) > 1)) layout(); }).observe(document.documentElement);
-  addEventListener("resize", () => { if (!flow) layout(); });
+  small.addEventListener("change", layout); phone.addEventListener("change", layout);
+  new ResizeObserver(() => { if (Math.abs(root.clientWidth - vw) > 1 || (!flow && Math.abs(fullHeight() - vh) > 1)) layout(); }).observe(document.documentElement);
+  addEventListener("resize", () => { if (!flow && (Math.abs(root.clientWidth - vw) > 1 || Math.abs(fullHeight() - vh) > 1)) layout(); });
   document.fonts?.ready.then(layout);
 
   /* ---------- flip, buttons, drag ---------- */
@@ -148,7 +165,7 @@
     turn(c, c.to ? 0 : Math.PI);
     if (keyboard) (c.to ? c.back.querySelector("a") : c.front.querySelector("button")).focus({ preventScroll: true });
   };
-  const turn = (c, to) => { c.from = c.flip; c.to = to; c.start = performance.now(); c.dur = 700; face(c); wake(); };
+  const turn = (c, to) => { c.from = c.flip; c.to = to; c.start = performance.now(); c.dur = calm ? 1 : 700; face(c); wake(); };
 
   let drag = null, dragged = false;
   stage.addEventListener("click", (e) => {
@@ -179,7 +196,7 @@
       if (Math.abs(e.clientX - drag.sx) < (e.pointerType === "touch" ? 12 : 6)) return;
       drag.on = st.dragging = dragged = true; st.seek = null; st.vel = 0; drag.x = e.clientX; root.classList.add("is-dragging");
     }
-    const now = performance.now(), step = -(e.clientX - drag.x) / (cw * 1.1 * (p > 0.5 ? target.w / vw : 1));
+    const now = performance.now(), step = -(e.clientX - drag.x) / (cw * 1.1 * (p > 0.5 ? target.s : 1));
     st.offset += step; drag.v = 0.6 * drag.v + 0.4 * (step / Math.max(0.001, (now - drag.t) / 1000));
     drag.x = e.clientX; drag.t = now;
   });

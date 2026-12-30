@@ -61,6 +61,7 @@
       { yPercent: 0, autoAlpha: 1, filter: "blur(0px)", duration: 1, ease: "power4.inOut" }, 0.2 * i));
     const show = (on) => {
       cta.classList.toggle("btn-in", on); // the button pops in with the message
+      if (on) window.drSweep?.(cta, 1700);
       gsap.to(content, { autoAlpha: on ? 1 : 0, duration: 0.33, ease: "power2.inOut", overwrite: "auto" });
       if (on) reveal.timeScale(1).play(); else reveal.timeScale(1.33).reverse();
     };

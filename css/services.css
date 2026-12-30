@@ -1,5 +1,5 @@
 /* Services: a row of cards in 3D that shrinks into the first of four boxes as you scroll (js/services.js).
-   Without JavaScript, or with "reduce motion" on, the cards are a plain grid and the boxes sit under it. */
+   Without JavaScript the cards are a plain grid and the boxes sit under it. With "reduce motion" on, the row only moves when swiped. */
 .sc { position: relative; padding-top: clamp(2.5rem, 6vw, 4.5rem); background: var(--page); }
 .sc__head { padding-inline: max(1.25rem, (100% - 1344px) / 2); }
 .sc__h { margin: 0 0 .5rem; font-size: clamp(2.125rem, 1.3rem + 2.6vw, 4rem); line-height: 1.08; }
@@ -66,17 +66,17 @@
 @media (max-width: 699px) { .sc-front img { display: none; } }
 .is-dragging .sc-card { cursor: grabbing; }
 
-/* computers: the scene is held in place while it shrinks into box one */
+/* the scene is held in place while it shrinks into box one */
 .is-morph .sc__pin { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--sc-vh, 100vh) + var(--sc-scrub, 56vh)); z-index: 2; pointer-events: none; }
 .is-morph .sc__sticky { position: sticky; top: 0; height: var(--sc-vh, 100vh); overflow: clip; }
 .is-morph .sc__scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: clip; pointer-events: auto; isolation: isolate; background: radial-gradient(120% 120% at 50% 40%, var(--page) 0%, var(--page) 20%, #C3D8EF 100%); }
 .is-morph .sc__view { position: absolute; left: 50%; top: 50%; width: var(--sc-vw, 100vw); height: var(--sc-vh, 100vh); }
-.is-morph .sc__head { position: absolute; left: 0; right: 0; bottom: clamp(20px, 5vh, 52px); z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.is-morph .sc__head { position: absolute; left: 0; right: 0; bottom: clamp(20px, 5vh, 52px); z-index: 3; pointer-events: none; /* above the swipe area, so the arrows can be pressed */ display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
 .is-morph .sc__head .eyebrow { margin-bottom: .35rem; }
-.is-morph .sc__nav { position: relative; z-index: 3; margin-right: max(0px, 235px - max(0px, (100vw - 1344px) / 2)); /* clear of the chat button */ }
+.is-morph .sc__nav { pointer-events: auto; margin-right: max(0px, 235px - max(0px, (100vw - 1344px) / 2)); /* clear of the chat button */ }
 .is-morph .sc__tag { display: flex; position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; visibility: hidden; }
 
-/* phones and tablets: an ordinary block you swipe */
+/* no boxes, or "reduce motion": an ordinary block you swipe */
 .is-live:not(.is-morph, .is-boxed) { padding-top: 2.5rem; }
 .is-live:not(.is-morph, .is-boxed) .sc__view { display: flex; flex-direction: column; overflow: clip; }
 .is-live:not(.is-morph, .is-boxed) .sc__stage { position: relative; height: calc(var(--ch) + 90px); }
@@ -98,6 +98,7 @@
 .sc-go { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-s); background: var(--orange); color: var(--navy); transition: translate .3s cubic-bezier(.2, .75, .2, 1); }
 .sc-go svg { width: 22px; height: 22px; stroke-width: 2.4; }
 .sc-box:hover .sc-go, .sc__tag:hover .sc-go { translate: 6px 0; }
+@media (hover: none) { .sc-box:active .sc-go, .sc__tag:active .sc-go { translate: 6px 0; } }
 .sc-box:focus-visible, .sc__tag:focus-visible { outline-offset: -5px; outline-color: var(--orange); }
 .sc-box--path { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
 .sc-path { list-style: none; margin: 0; padding: .25rem 0 0 2rem; display: grid; gap: .8rem; font: 600 1.0625rem/1.4 var(--font); }
@@ -147,9 +148,9 @@
 @media (max-width: 760px) { .svc-dark .svc-detail { grid-template-columns: 1fr; } .svc-dark .svc-detail__media { order: 0; } }
 @media (max-width: 350px) { .is-tall.is-live .sc-card { font-size: 14.5px; } }
 .sc:not(.sc--path):not(:has(.sc__grid)) { padding-bottom: clamp(3rem, 7vw, 5rem); }
-@media (max-width: 1023px) { .sc-box--free { height: 300px; } }
+@media (max-width: 1023px) { .sc-box--free { height: 300px; } .is-morph .sc-box--free { height: auto; } }
 
-/* phones and tablets, when the four boxes are there: the cards are the first box */
+/* short sideways screens, when the four boxes are there: the cards are the first box */
 .sc.is-boxed { display: grid; gap: 1.5rem; padding: 1.5rem max(1.25rem, (100% - 1344px) / 2) clamp(3rem, 7vw, 5rem); }
 .is-boxed .sc__grid { display: contents; }
 .is-boxed .sc__scene { position: relative; height: 100%; min-height: 270px; overflow: clip; border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(120% 120% at 50% 30%, var(--page) 0%, #C3D8EF 100%); }
@@ -163,3 +164,36 @@
 .is-boxed .sc-card h3 { margin: 0; font-size: 1.375rem; }
 @media (max-width: 359px) { .is-boxed .sc-card h3 { font-size: 1.1875rem; } }
 @media (min-width: 681px) { .sc.is-boxed { grid-template-columns: 1fr 1fr; } .is-boxed .sc-box--path { grid-column: auto; } }
+
+/* phones: the same scene and the same four boxes as on computers, two by two */
+@media (max-width: 680px) {
+  .sc:not(.is-boxed) .sc__grid { --box: clamp(270px, (100vh - 140px) / 2, 330px); --box: clamp(270px, (100svh - 140px) / 2, 330px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sc.is-morph .sc__grid { padding-top: calc(var(--sc-scrub, 56vh) + 96px); }
+  .is-morph .sc__slot { grid-column: auto; aspect-ratio: auto; height: var(--box); }
+  .sc:not(.is-boxed) .sc-box { grid-column: auto; height: var(--box); min-height: 0; padding: 14px; }
+  .sc:not(.is-live) .sc-box--free { grid-column: 1 / -1; }
+  .sc:not(.is-boxed) :is(.sc-box, .sc__tag) { font-size: 1rem; }
+  .sc:not(.is-boxed) :is(.sc-box__label, .sc__tag, .sc-box--cards) { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: .6rem; }
+  .is-morph .sc__tag { inset: 0; padding: 14px; }
+  .sc:not(.is-boxed) .sc-go { width: 40px; height: 40px; }
+  .sc:not(.is-boxed) .sc-box--path { justify-content: space-between; gap: .75rem; }
+  .sc:not(.is-boxed) .sc-path { gap: .4rem; padding: 0 0 0 1.4rem; font-size: .875rem; line-height: 1.35; white-space: nowrap; }
+  .sc:not(.is-boxed) .sc-path li::before { left: -1.4rem; top: .15em; }
+
+  .is-morph .sc__head { bottom: 20px; bottom: calc(20px + 100lvh - 100svh); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .4rem 1rem; }
+  .is-morph .sc__title { display: contents; }
+  .is-morph .sc__head :is(.eyebrow, .sc__h) { grid-column: 1 / -1; margin: 0; }
+  .is-morph .sc__h { font-size: 2rem; }
+  .is-morph .sc__nav { margin-right: 0; }
+  .is-morph .sc__nav button { width: 46px; height: 46px; }
+  .is-morph.is-tall .sc-card { font-size: var(--cf, 16px); }
+  .is-morph.is-tall :is(.sc-text, .sc-back) { padding: 1.3em 1.4em 1.2em; }
+  .is-morph.is-tall .sc-num { margin-bottom: .6em; }
+}
+.sc-box--cards { background: radial-gradient(120% 120% at 50% 30%, var(--page) 0%, #C3D8EF 100%); }
+.sc-box--cards { flex-wrap: wrap; align-content: space-between; }
+.sc-mini { display: grid; gap: 8px; width: 100%; margin-bottom: auto; }
+.sc-mini b { padding: .6em .75em; border-radius: var(--radius-s); background: var(--white); font: 700 .8125rem/1.25 var(--font-head); }
+@media (max-width: 680px) { .sc-box--cards { flex-wrap: nowrap; } }
+@media (max-width: 350px) { .is-morph .sc__hint { display: none; } .is-morph .sc__nav { grid-column: 2; } .sc:not(.is-boxed) .sc-path { font-size: .75rem; padding-left: 1.25rem; } .sc:not(.is-boxed) .sc-path li::before { left: -1.25rem; } .sc:not(.is-boxed) .sc-box--path { padding-inline: 12px 8px; } }
+@media (min-width: 681px) { .is-calm .sc-box--path { grid-column: auto; } }

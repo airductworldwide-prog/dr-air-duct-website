@@ -146,6 +146,34 @@ document.addEventListener("play", (e) => {
   document.querySelectorAll("video").forEach((v) => { if (v !== e.target && !v.paused) v.pause(); });
 }, true);
 
+/* ---------- Buttons on touch screens ----------
+   A finger can't hover, so the arrow square sweeps across the button when it is pressed,
+   and once by itself after the button appears (drSweep, also used by js/hero.js). */
+(() => {
+  const unlight = (b) => b.classList.remove("is-lit", "is-pressed");
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.pointerType !== "mouse" && e.target.closest?.(".btn");
+    if (!b) return;
+    clearTimeout(b.sweep);
+    b.classList.add("is-lit", "is-pressed");
+    const done = (end) => {
+      if (end.pointerId !== e.pointerId) return;
+      ["pointerup", "pointercancel"].forEach((t) => document.removeEventListener(t, done));
+      b.sweep = setTimeout(() => unlight(b), end.type === "pointerup" ? 600 : 0); // a cancel means the finger is scrolling
+    };
+    ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, done));
+  });
+  // coming back with the browser's back button: no button left lit
+  window.addEventListener("pageshow", () => document.querySelectorAll(".btn.is-lit").forEach(unlight));
+
+  const touch = window.matchMedia("(hover: none)"), calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  window.drSweep = (b, wait = 1300) => {
+    if (!touch.matches || calm.matches) return;
+    clearTimeout(b.sweep);
+    b.sweep = setTimeout(() => { b.classList.add("is-lit"); b.sweep = setTimeout(() => unlight(b), 950); }, wait);
+  };
+})();
+
 /* ---------- Scroll animations ----------
    Headlines slide up word by word, content fades up as it scrolls into view (staggered),
    and big media eases from slightly smaller to full size as you scroll toward it. */
@@ -223,6 +251,7 @@ document.addEventListener("play", (e) => {
     if (!e.isIntersecting) return;
     popIo.unobserve(e.target);
     e.target.classList.replace("btn-wait", "btn-in");
+    window.drSweep(e.target);
   }), { rootMargin: "0px 0px -10% 0px" });
   pops.forEach((b) => { b.classList.add("btn-wait"); popIo.observe(b); });
 
